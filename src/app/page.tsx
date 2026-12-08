@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Bike, Clock3, MapPinned, NotebookPen, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowRight, Bike, Clock3, MapPinned, NotebookPen, Sparkles, TrendingUp } from "@/components/icons";
 import { useOjolStore } from '@/lib/store';
 import { formatRupiah } from '@/lib/format';
 
@@ -14,14 +14,14 @@ export default function HomePage() {
   return (
     <div className="space-y-8">
       {/* Earnings hero */}
-      <section className="driver-card green-glow p-6 sm:p-8">
+      <section className="driver-card green-glow fade-in p-6 sm:p-8">
         <div className="grid gap-6 sm:grid-cols-2">
           <div className="space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00AA13]/10 px-3 py-1 text-xs font-bold text-[#00AA13]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00AA13]/10 px-3 py-1 t-ui font-bold text-[#00AA13]">
               <TrendingUp size={12} /> Hari Ini
             </span>
             <div>
-              <div className="text-xs text-[#A0A0A0] uppercase tracking-[0.12em]">Pendapatan Hari Ini</div>
+              <div className="t-label text-[#A0A0A0]">Pendapatan Hari Ini</div>
               <div className="mt-1 text-4xl font-black text-[#00AA13]" style={{fontFamily:"var(--font-space-mono)"}}>
                 {formatRupiah(todayEarnings)}
               </div>
@@ -32,7 +32,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="flex items-end justify-end gap-3">
-            <Link href="/calculator" className="rounded-full bg-[#00AA13] px-5 py-2.5 text-sm font-bold text-black transition-all hover:bg-green-400">
+            <Link href="/calculator" className="action rounded-full bg-[#00AA13] px-5 py-2.5 t-body font-bold text-black hover:bg-green-400">
               <Sparkles size={14} className="inline mr-1.5" />Kalkulator Rute
             </Link>
           </div>
@@ -44,19 +44,19 @@ export default function HomePage() {
         {[
           { label:'Total Trip', value:trips.length, icon:Bike, color:'#00AA13' },
           { label:'Rata / Trip', value:formatRupiah(trips.length?earnings/trips.length:0), icon:TrendingUp, color:'#F5A623' },
-          { label:'Trip Hari Ini', value:todayTrips.length, icon:Clock3, color:'#3B82F6' },
+          { label:'Trip Hari Ini', value:todayTrips.length, icon:Clock3, color:'#F5F5F5' },
         ].map(s=>{const I=s.icon;return(
-          <div key={s.label} className="driver-card text-center">
+          <div key={s.label} className="driver-card rise-in text-center">
             <I size={20} className="mx-auto mb-2" style={{color:s.color}} />
-            <div className="text-2xl font-bold" style={{fontFamily:"var(--font-space-mono)"}}>{s.value}</div>
-            <div className="text-[10px] text-[#A0A0A0] uppercase tracking-[0.1em] mt-1">{s.label}</div>
+            <div className="t-stat" style={{fontFamily:"var(--font-space-mono)"}}>{s.value}</div>
+            <div className="t-label text-[#A0A0A0] mt-1">{s.label}</div>
           </div>
         )})}
       </div>
 
       {/* Recent trips */}
       <section>
-        <h2 className="mb-3 text-lg font-bold" style={{fontFamily:"var(--font-be-vietnam)"}}>
+        <h2 className="t-title mb-3" style={{fontFamily:"var(--font-be-vietnam)"}}>
           <Clock3 size={14} className="inline mr-2 text-[#00AA13]" />Trip Terbaru
         </h2>
         <div className="space-y-2">

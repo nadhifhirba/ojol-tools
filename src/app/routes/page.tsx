@@ -1,6 +1,6 @@
 'use client';
 
-import { Compass, MapPin, Navigation2, Route as RouteIcon, Sparkles, ShieldCheck } from 'lucide-react';
+import { Compass, MapPin, Navigation2, RouteIcon, Sparkles, ShieldCheck } from "@/components/icons";
 import { useOjolStore } from '@/lib/store';
 
 function SpotCard({
@@ -71,7 +71,7 @@ export default function RoutesPage() {
               <RouteIcon className="h-4 w-4" />
               Rute panas dan titik tunggu favorit di Jakarta
             </div>
-            <h1 className="text-4xl font-black tracking-tight text-white sm:text-5xl">Cari spot tunggu yang lebih efektif.</h1>
+            <h2 className="text-4xl font-black tracking-tight text-white sm:text-5xl">Cari spot tunggu yang lebih efektif.</h2>
             <p className="text-base leading-7 text-orange-50/75 sm:text-lg">
               Lihat lokasi yang sering kasih order, cek jam ramai, lalu geser ke titik yang paling masuk akal buat shift berikutnya.
             </p>

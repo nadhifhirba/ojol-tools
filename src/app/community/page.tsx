@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { Heart, MessageCircleMore, Send, Sparkles } from 'lucide-react';
+import { Heart, MessageCircleMore, Send, Sparkles } from "@/components/icons";
 import { useOjolStore } from '@/lib/store';
 
 export default function CommunityPage() {
@@ -36,7 +36,7 @@ export default function CommunityPage() {
             <Sparkles className="h-4 w-4" />
             Tips wall komunitas ojol
           </div>
-          <h1 className="text-4xl font-black tracking-tight text-white sm:text-5xl">Bagi tips, baca pengalaman, dan saling bantu.</h1>
+          <h2 className="text-4xl font-black tracking-tight text-white sm:text-5xl">Bagi tips, baca pengalaman, dan saling bantu.</h2>
           <p className="text-base leading-7 text-orange-50/75 sm:text-lg">
             Feed ini penuh catatan singkat dari driver lain. Tambahkan tips kamu sendiri supaya yang lain bisa langsung pakai di jalan.
           </p>
@@ -60,7 +60,7 @@ export default function CommunityPage() {
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
                 placeholder="Contoh: Andi"
-                className="min-h-14 w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 text-white outline-none transition placeholder:text-orange-100/30 focus:border-orange-400/50 focus:ring-2 focus:ring-orange-400/20"
+                className="min-h-14 w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 text-white outline-none field placeholder:text-orange-100/30"
               />
             </label>
 
@@ -70,7 +70,7 @@ export default function CommunityPage() {
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
                 placeholder="Ojol motor / Driver mobil"
-                className="min-h-14 w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 text-white outline-none transition placeholder:text-orange-100/30 focus:border-orange-400/50 focus:ring-2 focus:ring-orange-400/20"
+                className="min-h-14 w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 text-white outline-none field placeholder:text-orange-100/30"
               />
             </label>
 
@@ -80,7 +80,7 @@ export default function CommunityPage() {
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Jakarta Selatan"
-                className="min-h-14 w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 text-white outline-none transition placeholder:text-orange-100/30 focus:border-orange-400/50 focus:ring-2 focus:ring-orange-400/20"
+                className="min-h-14 w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 text-white outline-none field placeholder:text-orange-100/30"
               />
             </label>
 
@@ -91,7 +91,7 @@ export default function CommunityPage() {
                 onChange={(e) => setContent(e.target.value)}
                 rows={5}
                 placeholder="Contoh: Pindah ke titik dekat stasiun setelah hujan, order pendek lebih cepat muter."
-                className="w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 py-3 text-white outline-none transition placeholder:text-orange-100/30 focus:border-orange-400/50 focus:ring-2 focus:ring-orange-400/20"
+                className="w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 py-3 text-white outline-none field placeholder:text-orange-100/30"
               />
             </label>
           </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Calculator as CalculatorIcon, Fuel, ParkingCircle, ReceiptText, TrendingUp } from 'lucide-react';
+import { CalculatorIcon, Fuel, ParkingCircle, ReceiptText, TrendingUp } from "@/components/icons";
 import { formatRupiah } from '@/lib/format';
 
 export default function CalculatorPage() {
@@ -27,7 +27,7 @@ export default function CalculatorPage() {
             <CalculatorIcon className="h-4 w-4" />
             Kalkulator profit cepat
           </div>
-          <h1 className="text-4xl font-black tracking-tight text-white sm:text-5xl">Hitung untung bersih dalam hitungan detik.</h1>
+          <h2 className="text-4xl font-black tracking-tight text-white sm:text-5xl">Hitung untung bersih dalam hitungan detik.</h2>
           <p className="text-base leading-7 text-orange-50/75 sm:text-lg">
             Masukkan jumlah trip, rata-rata pendapatan per trip, lalu kurangi bensin dan biaya sewa. Cocok buat cek target shift harian.
           </p>
@@ -44,7 +44,7 @@ export default function CalculatorPage() {
                 min={0}
                 value={trips}
                 onChange={(e) => setTrips(Number(e.target.value || 0))}
-                className="min-h-14 w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 text-lg text-white outline-none transition placeholder:text-orange-100/30 focus:border-orange-400/50 focus:ring-2 focus:ring-orange-400/20"
+                className="min-h-14 w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 text-lg text-white outline-none field placeholder:text-orange-100/30"
               />
             </label>
 
@@ -56,7 +56,7 @@ export default function CalculatorPage() {
                 step={1000}
                 value={avgEarnings}
                 onChange={(e) => setAvgEarnings(Number(e.target.value || 0))}
-                className="min-h-14 w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 text-lg text-white outline-none transition focus:border-orange-400/50 focus:ring-2 focus:ring-orange-400/20"
+                className="min-h-14 w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 text-lg text-white outline-none field"
               />
             </label>
 
@@ -68,7 +68,7 @@ export default function CalculatorPage() {
                 step={5000}
                 value={fuelCost}
                 onChange={(e) => setFuelCost(Number(e.target.value || 0))}
-                className="min-h-14 w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 text-lg text-white outline-none transition focus:border-orange-400/50 focus:ring-2 focus:ring-orange-400/20"
+                className="min-h-14 w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 text-lg text-white outline-none field"
               />
             </label>
 
@@ -80,7 +80,7 @@ export default function CalculatorPage() {
                 step={5000}
                 value={rentalCost}
                 onChange={(e) => setRentalCost(Number(e.target.value || 0))}
-                className="min-h-14 w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 text-lg text-white outline-none transition focus:border-orange-400/50 focus:ring-2 focus:ring-orange-400/20"
+                className="min-h-14 w-full rounded-2xl border border-orange-500/15 bg-black/35 px-4 text-lg text-white outline-none field"
               />
             </label>
           </div>
