@@ -1,10 +1,3 @@
-/* Hallmark · theme: custom (route C-setoran: the carbon-copy setoran slip) · posture: committed
-   Hallmark · pre-emit critique: P5 H4 E5 S5 R5 V4 · weakest V, a paper slip is a shape none of the other apps carries
-   Hallmark · nav: wordmark plus four text links on the rose band · footer: one status line
-   Hallmark · hero: custom · shape: app screen
-   Hallmark · type: JetBrains Mono for display and body, Special Elite inside the stamp only
-   Hallmark · surface: pink carbon paper L 95.8% chroma 0.022 hue 8; ink L 21.5% hue 300; stamp violet L 39.5% hue 302
-   Hallmark · known gap: screenshots not reviewed by eye this round, image quota spent */
 @import "tailwindcss";
 
 :root {
