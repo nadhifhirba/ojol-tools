@@ -89,7 +89,7 @@ const initialSpots: WaitingSpot[] = [
     lng: 106.8306,
     rating: 4.8,
     notes: 'Ramai komuter dan penumpang antar kota. Cocok untuk pagi dan jam pulang kantor.',
-    peakHours: '05.30–09.00, 16.00–20.00',
+    peakHours: '05.30-09.00, 16.00-20.00',
     tags: ['kereta', 'komuter', 'pagi sibuk'],
   },
   {
@@ -100,7 +100,7 @@ const initialSpots: WaitingSpot[] = [
     lng: 106.6559,
     rating: 4.9,
     notes: 'Order jauh lebih konsisten saat jadwal penerbangan padat dan cuaca buruk.',
-    peakHours: '08.00–11.00, 18.00–23.00',
+    peakHours: '08.00-11.00, 18.00-23.00',
     tags: ['bandara', 'jarak jauh', 'surge'],
   },
   {
@@ -111,7 +111,7 @@ const initialSpots: WaitingSpot[] = [
     lng: 106.842,
     rating: 4.7,
     notes: 'Mall besar, cocok untuk menunggu saat jam makan siang dan akhir pekan.',
-    peakHours: '11.00–14.00, 17.00–22.00',
+    peakHours: '11.00-14.00, 17.00-22.00',
     tags: ['mall', 'kuliner', 'akhir pekan'],
   },
   {
@@ -122,7 +122,7 @@ const initialSpots: WaitingSpot[] = [
     lng: 106.7958,
     rating: 4.6,
     notes: 'Bagus untuk perpindahan penumpang antar kawasan dan akses MRT.',
-    peakHours: '10.00–13.00, 16.00–21.00',
+    peakHours: '10.00-13.00, 16.00-21.00',
     tags: ['mrt', 'kuliner', 'transit'],
   },
   {
@@ -133,7 +133,7 @@ const initialSpots: WaitingSpot[] = [
     lng: 106.8239,
     rating: 4.7,
     notes: 'Paling ramai saat commuter jam pulang kantor dan malam weekend.',
-    peakHours: '06.30–09.30, 17.00–22.00',
+    peakHours: '06.30-09.30, 17.00-22.00',
     tags: ['mrt', 'kantor', 'anak muda'],
   },
   {
@@ -144,7 +144,7 @@ const initialSpots: WaitingSpot[] = [
     lng: 106.903,
     rating: 4.5,
     notes: 'Enak buat order keluarga, terutama di jam makan dan sore hari.',
-    peakHours: '12.00–14.00, 18.00–21.00',
+    peakHours: '12.00-14.00, 18.00-21.00',
     tags: ['mall', 'keluarga', 'utara'],
   },
 ];
@@ -210,7 +210,7 @@ const initialTips: CommunityTip[] = [
     role: 'Ojol motor',
     location: 'Kemayoran',
     createdAt: 'Kemarin',
-    content: 'Isi bensin sebelum sore. Antrian SPBU malam sering bikin hilang 1–2 order.',
+    content: 'Isi bensin sebelum sore. Antrian SPBU malam sering bikin hilang 1-2 order.',
     likes: 14,
   },
   {

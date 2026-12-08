@@ -1,82 +1,152 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Bike, Clock3, MapPinned, NotebookPen, Sparkles, TrendingUp } from "@/components/icons";
 import { useOjolStore } from '@/lib/store';
-import { formatRupiah } from '@/lib/format';
+import { formatDay, formatPeriod, formatRupiah, isoWeekNumber, todayKey } from '@/lib/format';
 
 export default function HomePage() {
-  const trips = useOjolStore((s) => s.earningsEntries);
-  const earnings = trips.reduce((s,t) => s + t.earnings, 0);
-  const todayTrips = trips.filter(t => { const d = new Date(t.date); const now = new Date(); return d.toDateString() === now.toDateString(); });
-  const todayEarnings = todayTrips.reduce((s,t) => s + t.earnings, 0);
+  const entries = useOjolStore((state) => state.earningsEntries);
+
+  const gross = entries.reduce((sum, entry) => sum + entry.earnings, 0);
+  const tips = entries.reduce((sum, entry) => sum + entry.tips, 0);
+  const spend = entries.reduce((sum, entry) => sum + entry.expenses, 0);
+  const tripCount = entries.reduce((sum, entry) => sum + entry.trips, 0);
+  const kept = gross + tips - spend;
+  const perTrip = tripCount > 0 ? gross / tripCount : 0;
+
+  const latest = entries[0];
+  const earliest = entries[entries.length - 1];
+  const week = latest ? isoWeekNumber(latest.date) : 0;
+  const period = latest && earliest ? formatPeriod(earliest.date, latest.date) : 'belum ada catatan';
+
+  const today = todayKey();
+  const todayEntries = entries.filter((entry) => entry.date === today);
+  const todayGross = todayEntries.reduce((sum, entry) => sum + entry.earnings, 0);
+  const todayTrips = todayEntries.reduce((sum, entry) => sum + entry.trips, 0);
+
+  const recent = entries.slice(0, 5);
 
   return (
-    <div className="space-y-8">
-      {/* Earnings hero */}
-      <section className="driver-card green-glow fade-in p-6 sm:p-8">
-        <div className="grid gap-6 sm:grid-cols-2">
-          <div className="space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00AA13]/10 px-3 py-1 t-ui font-bold text-[#00AA13]">
-              <TrendingUp size={12} /> Hari Ini
-            </span>
-            <div>
-              <div className="t-label text-[#A0A0A0]">Pendapatan Hari Ini</div>
-              <div className="mt-1 text-4xl font-black text-[#00AA13]" style={{fontFamily:"var(--font-space-mono)"}}>
-                {formatRupiah(todayEarnings)}
-              </div>
-            </div>
-            <div className="flex gap-4 text-sm">
-              <span className="text-[#A0A0A0]">{todayTrips.length} trip</span>
-              <span className="text-[#A0A0A0]">Total: {formatRupiah(earnings)}</span>
-            </div>
+    <div className="shell page">
+      <div className="split">
+        <section className="sheet rise" aria-labelledby="slip-title">
+          <div className="sheet__head">
+            <h1 id="slip-title" className="sheet__title">
+              Setoran
+            </h1>
+            <p className="sheet__week">
+              {week > 0 ? `Minggu ${week}, ${period}` : period}
+            </p>
           </div>
-          <div className="flex items-end justify-end gap-3">
-            <Link href="/calculator" className="action rounded-full bg-[#00AA13] px-5 py-2.5 t-body font-bold text-black hover:bg-green-400">
-              <Sparkles size={14} className="inline mr-1.5" />Kalkulator Rute
-            </Link>
-          </div>
-        </div>
-      </section>
 
-      {/* Stats grid */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        {[
-          { label:'Total Trip', value:trips.length, icon:Bike, color:'#00AA13' },
-          { label:'Rata / Trip', value:formatRupiah(trips.length?earnings/trips.length:0), icon:TrendingUp, color:'#F5A623' },
-          { label:'Trip Hari Ini', value:todayTrips.length, icon:Clock3, color:'#F5F5F5' },
-        ].map(s=>{const I=s.icon;return(
-          <div key={s.label} className="driver-card rise-in text-center">
-            <I size={20} className="mx-auto mb-2" style={{color:s.color}} />
-            <div className="t-stat" style={{fontFamily:"var(--font-space-mono)"}}>{s.value}</div>
-            <div className="t-label text-[#A0A0A0] mt-1">{s.label}</div>
+          <dl className="ledger">
+            <div className="ledger__row">
+              <dt>Trip tercatat</dt>
+              <dd>{tripCount}</dd>
+            </div>
+            <div className="ledger__row">
+              <dt>Rata per trip</dt>
+              <dd>{formatRupiah(perTrip)}</dd>
+            </div>
+            <div className="ledger__row">
+              <dt>Hari ini</dt>
+              <dd>
+                {formatRupiah(todayGross)}
+                {todayTrips === 0 ? <span className="ledger__note"> belum ada trip</span> : null}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="total">
+            <p className="total__label">Jumlah setoran</p>
+            <p className="amount">{formatRupiah(gross)}</p>
+            <p className="stamp">Lunas</p>
           </div>
-        )})}
+
+          <div className="signature">
+            <span className="signature__line" aria-hidden="true" />
+            <span className="signature__cap">Tanda tangan penerima</span>
+          </div>
+
+          <hr className="tear" />
+          <p className="counterfoil">
+            <span>Salinan arsip</span>
+            <strong>{formatRupiah(gross)}</strong>
+          </p>
+        </section>
+
+        <aside className="split__side" aria-labelledby="tally-title">
+          <h2 id="tally-title" className="block__title">
+            Rekap uang
+          </h2>
+          <div className="tally__rows">
+            <div className="tally__row">
+              <span>Pendapatan</span>
+              <strong>{formatRupiah(gross)}</strong>
+            </div>
+            <div className="tally__row">
+              <span>Tip penumpang</span>
+              <strong>{formatRupiah(tips)}</strong>
+            </div>
+            <div className="tally__row">
+              <span>Bensin dan sewa</span>
+              <strong>{formatRupiah(spend)}</strong>
+            </div>
+            <div className="tally__row tally__row--last">
+              <span>Sisa bersih</span>
+              <strong>{formatRupiah(kept)}</strong>
+            </div>
+          </div>
+          <p className="tally__note">
+            Biaya diambil dari catatan per shift. Kalau bensin belum dicatat, angkanya masih terlalu
+            ringan.
+          </p>
+          <Link className="btn" href="/calculator">
+            Hitung profit shift
+          </Link>
+        </aside>
       </div>
 
-      {/* Recent trips */}
-      <section>
-        <h2 className="t-title mb-3" style={{fontFamily:"var(--font-be-vietnam)"}}>
-          <Clock3 size={14} className="inline mr-2 text-[#00AA13]" />Trip Terbaru
+      <section className="sheet sheet--stacked" aria-labelledby="trips-title">
+        <h2 id="trips-title" className="block__title">
+          Trip terbaru
         </h2>
-        <div className="space-y-2">
-          {trips.slice(0,5).map((t, i)=>(
-            <div key={i} className="driver-card flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#00AA13]/10">
-                  <MapPinned size={14} className="text-[#00AA13]" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold">{t.from} → {t.to}</p>
-                  <p className="text-[10px] text-[#A0A0A0]">{t.date} · {t.distance}km</p>
-                </div>
-              </div>
-              <span className="text-sm font-bold text-[#00AA13]" style={{fontFamily:"var(--font-space-mono)"}}>
-                {formatRupiah(t.earnings)}
-              </span>
-            </div>
-          ))}
-        </div>
+        <p className="block__lede">
+          {recent.length > 0
+            ? `${recent.length} shift terakhir, lengkap dengan jarak dan uang masuk.`
+            : 'Belum ada shift yang tercatat.'}
+        </p>
+
+        {recent.length > 0 ? (
+          <table className="table table--trips">
+            <thead>
+              <tr>
+                <th scope="col">Tanggal</th>
+                <th scope="col">Rute</th>
+                <th scope="col" className="num">
+                  Masuk
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {recent.map((entry) => (
+                <tr key={entry.date}>
+                  <th scope="row">{formatDay(entry.date)}</th>
+                  <td>
+                    {entry.from} <span aria-hidden="true">→</span>
+                    <span className="sr">ke</span> {entry.to}
+                    <span className="sub">
+                      {entry.distance.toLocaleString('id-ID')} km, {entry.trips} trip
+                    </span>
+                  </td>
+                  <td className="num">{formatRupiah(entry.earnings)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="empty">Tambahkan shift pertama lewat kalkulator, lalu angkanya muncul di sini.</p>
+        )}
       </section>
     </div>
   );
