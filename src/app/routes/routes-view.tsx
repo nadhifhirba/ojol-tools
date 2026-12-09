@@ -17,7 +17,7 @@ export function RoutesView() {
         <header className="slip__head">
           <div>
             <h1 className="page-title">Rute harian</h1>
-            <p className="slip__week">Enam titik tunggu di Jakarta dengan jam ramainya, dan tiga jalur order pendek.</p>
+            <p className="slip__week">Enam titik tunggu Jakarta dan jam ramainya.</p>
           </div>
         </header>
 
