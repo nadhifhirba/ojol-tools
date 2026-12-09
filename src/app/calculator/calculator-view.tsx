@@ -1,150 +1,153 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { FormEvent, useState } from 'react';
+import { MoneyInput } from '@/components/money-input';
 import { formatRupiah } from '@/lib/format';
 
+type Inputs = { trips: number; avg: number; fuel: number; rental: number };
+
+const START: Inputs = { trips: 16, avg: 42000, fuel: 65000, rental: 0 };
+
+function compute({ trips, avg, fuel, rental }: Inputs) {
+  const gross = trips * avg;
+  const net = gross - fuel - rental;
+  return { gross, fuel, rental, net, perTrip: trips > 0 ? Math.round(net / trips) : 0 };
+}
+
 export function CalculatorView() {
-  const [trips, setTrips] = useState(16);
-  const [avgEarnings, setAvgEarnings] = useState(42000);
-  const [fuelCost, setFuelCost] = useState(65000);
-  const [rentalCost, setRentalCost] = useState(0);
+  const [inputs, setInputs] = useState<Inputs>(START);
+  const [shown, setShown] = useState<Inputs | null>(START);
+  const [error, setError] = useState('');
 
-  const result = useMemo(() => {
-    const gross = trips * avgEarnings;
-    const afterFuel = gross - fuelCost;
-    const net = gross - fuelCost - rentalCost;
-    const perTrip = trips > 0 ? net / trips : 0;
-    return { gross, afterFuel, net, perTrip };
-  }, [trips, avgEarnings, fuelCost, rentalCost]);
+  const stale = shown !== null && JSON.stringify(shown) !== JSON.stringify(inputs);
+  const result = shown ? compute(shown) : null;
+  const negative = result ? result.net < 0 : false;
 
-  const negative = result.net < 0;
+  const update = (patch: Partial<Inputs>) => {
+    setInputs((current) => ({ ...current, ...patch }));
+    setError('');
+  };
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (inputs.trips < 1) {
+      setError('Isi jumlah perjalanan minimal 1, kalau tidak tidak ada yang bisa dihitung.');
+      setShown(null);
+      return;
+    }
+    if (inputs.avg < 1) {
+      setError('Isi rata-rata pendapatan per trip.');
+      setShown(null);
+      return;
+    }
+    setShown(inputs);
+  }
+
+  let stampText = 'Estimasi';
+  if (stale) stampText = 'Hitung ulang';
+  else if (negative) stampText = 'Minus';
 
   return (
     <div className="shell page">
-      <div className="page-head">
-        <h1 className="page-title">Hitung</h1>
-        <p className="page-lede">
-          Isi angka shift yang kamu rencanakan. Bensin dan sewa langsung dipotong, jadi kelihatan sisa
-          bersih yang benar-benar dibawa pulang.
-        </p>
-      </div>
+      <div className="slip">
+        <header className="slip__head">
+          <div>
+            <h1 className="page-title">Hitung sisa bawa pulang</h1>
+            <p className="slip__week">Perkiraan satu shift, sebelum berangkat.</p>
+          </div>
+        </header>
 
-      <div className="split split--even">
-        <section className="sheet rise" aria-labelledby="form-title">
-          <h2 id="form-title" className="block__title">
-            Isian shift
-          </h2>
+        <div className="slip__body slip__body--even">
+          <form className="slip__form" onSubmit={submit} noValidate aria-labelledby="form-title">
+            <h2 id="form-title" className="block__title">
+              Isian shift
+            </h2>
 
-          <div className="form">
-            <label className="field">
-              <span className="field__label">Jumlah trip</span>
+            <label className="field" htmlFor="calc-trips">
+              <span className="field__label">Jumlah perjalanan</span>
               <input
-                className="input"
-                type="number"
-                min={0}
+                id="calc-trips"
+                className="input input--plain-num"
                 inputMode="numeric"
-                value={trips}
-                onChange={(event) => setTrips(Number(event.target.value || 0))}
+                value={inputs.trips === 0 ? '' : String(inputs.trips)}
+                placeholder="0"
+                aria-invalid={error && inputs.trips < 1 ? true : undefined}
+                aria-describedby={error ? 'calc-error' : undefined}
+                onChange={(event) => update({ trips: Number(event.target.value.replace(/[^0-9]/g, '')) || 0 })}
               />
             </label>
-
-            <label className="field">
+            <label className="field" htmlFor="calc-avg">
               <span className="field__label">Rata-rata pendapatan per trip</span>
-              <span className="field__control">
-                <span className="field__unit">Rp</span>
-                <input
-                  className="input input--num"
-                  type="number"
-                  min={0}
-                  step={1000}
-                  inputMode="numeric"
-                  value={avgEarnings}
-                  onChange={(event) => setAvgEarnings(Number(event.target.value || 0))}
-                />
-              </span>
+              <MoneyInput id="calc-avg" value={inputs.avg} onChange={(value) => update({ avg: value })} />
             </label>
-
-            <label className="field">
+            <label className="field" htmlFor="calc-fuel">
               <span className="field__label">Biaya bensin</span>
-              <span className="field__control">
-                <span className="field__unit">Rp</span>
-                <input
-                  className="input input--num"
-                  type="number"
-                  min={0}
-                  step={5000}
-                  inputMode="numeric"
-                  value={fuelCost}
-                  onChange={(event) => setFuelCost(Number(event.target.value || 0))}
-                />
-              </span>
+              <MoneyInput id="calc-fuel" value={inputs.fuel} onChange={(value) => update({ fuel: value })} />
             </label>
-
-            <label className="field">
+            <label className="field" htmlFor="calc-rental">
               <span className="field__label">Sewa motor atau mobil</span>
-              <span className="field__control">
-                <span className="field__unit">Rp</span>
-                <input
-                  className="input input--num"
-                  type="number"
-                  min={0}
-                  step={5000}
-                  inputMode="numeric"
-                  value={rentalCost}
-                  onChange={(event) => setRentalCost(Number(event.target.value || 0))}
-                />
-              </span>
+              <MoneyInput id="calc-rental" value={inputs.rental} onChange={(value) => update({ rental: value })} />
             </label>
-          </div>
 
-          <p className="tally__note">
-            Angka awal sudah diisi contoh shift motor sore. Ganti sesuai ongkir di daerahmu.
-          </p>
-        </section>
+            {error ? (
+              <p className="field__error" id="calc-error" role="alert">
+                {error}
+              </p>
+            ) : null}
 
-        <section className="sheet" aria-labelledby="result-title">
-          <h2 id="result-title" className="block__title">
-            Sisa untuk dibawa pulang
-          </h2>
+            <button className="btn btn--wide btn--big" type="submit">
+              Hitung sisa bawa pulang
+            </button>
+            <p className="form__status">Angka awal contoh shift motor sore. Ganti sesuai ongkir di daerahmu.</p>
+          </form>
 
-          <dl className="ledger">
-            <div className="ledger__row">
-              <dt>Pendapatan kotor</dt>
-              <dd>{formatRupiah(result.gross)}</dd>
-            </div>
-            <div className="ledger__row">
-              <dt>Bensin</dt>
-              <dd>{formatRupiah(fuelCost)}</dd>
-            </div>
-            <div className="ledger__row">
-              <dt>Sewa</dt>
-              <dd>{formatRupiah(rentalCost)}</dd>
-            </div>
-          </dl>
+          <section className="slip__result" aria-labelledby="result-title" aria-live="polite">
+            <h2 id="result-title" className="block__title">
+              Hasil hitungan
+            </h2>
 
-          <div className="total">
-            <p className="total__label">Sisa bersih</p>
-            <p className="amount">{formatRupiah(result.net)}</p>
-            <p className="stamp stamp--draft">{negative ? 'Minus' : 'Estimasi'}</p>
-          </div>
+            {result ? (
+              <>
+                <div className="box box--hero">
+                  <p className="box__label">Sisa bawa pulang</p>
+                  <p className={negative ? 'amount amount--minus' : 'amount'}>{formatRupiah(result.net)}</p>
+                  <p className={stale || negative ? 'stamp stamp--open stamp--inline' : 'stamp stamp--draft stamp--inline'}>
+                    {stampText}
+                  </p>
+                </div>
 
-          <dl className="ledger ledger--tight">
-            <div className="ledger__row">
-              <dt>Setelah bensin</dt>
-              <dd>{formatRupiah(result.afterFuel)}</dd>
-            </div>
-            <div className="ledger__row">
-              <dt>Net per trip</dt>
-              <dd>{formatRupiah(result.perTrip)}</dd>
-            </div>
-          </dl>
+                <table className="table table--calc">
+                  <tbody>
+                    <tr>
+                      <th scope="row">Pendapatan kotor</th>
+                      <td className="num">{formatRupiah(result.gross)}</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Bensin</th>
+                      <td className="num">− {formatRupiah(result.fuel)}</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Sewa</th>
+                      <td className="num">− {formatRupiah(result.rental)}</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Bersih per trip</th>
+                      <td className="num">{formatRupiah(result.perTrip)}</td>
+                    </tr>
+                  </tbody>
+                </table>
 
-          <p className="tally__note">
-            {negative
-              ? 'Bensin dan sewa lebih besar dari pendapatan. Tambah trip, cari jam ramai, atau tekan biaya sewa dulu.'
-              : 'Kalau sisa bersih tipis, ambil order yang muter cepat dan kurangi jarak kosong antar jemput.'}
-          </p>
-        </section>
+                <p className="slip__foot">
+                  {negative
+                    ? 'Bensin dan sewa lebih besar dari pendapatan. Tambah perjalanan, cari jam ramai, atau tekan biaya sewa dulu.'
+                    : 'Kalau sisanya tipis, ambil order yang muter cepat dan kurangi jarak kosong antar jemput.'}
+                </p>
+              </>
+            ) : (
+              <p className="empty">Isi perjalanan dan pendapatan, lalu tekan Hitung sisa bawa pulang.</p>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   );

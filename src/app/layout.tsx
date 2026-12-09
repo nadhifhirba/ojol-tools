@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { JetBrains_Mono, Special_Elite } from 'next/font/google';
+import { JetBrains_Mono, Public_Sans, Special_Elite } from 'next/font/google';
+import { StoreHydrator } from '@/components/store-hydrator';
 import { SiteHeader } from '@/components/site-header';
 import './globals.css';
 
@@ -8,6 +9,13 @@ const mono = JetBrains_Mono({
   subsets: ['latin'],
   weight: ['400', '700', '800'],
   variable: '--font-mono-face',
+  display: 'swap',
+});
+
+const text = Public_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-text-face',
   display: 'swap',
 });
 
@@ -32,8 +40,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="id" className={`${mono.variable} ${stamp.variable}`}>
+    <html lang="id" className={`${mono.variable} ${text.variable} ${stamp.variable}`}>
       <body>
+        <StoreHydrator />
         <a href="#content" className="skip-link">
           Lewati ke isi
         </a>
@@ -43,10 +52,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         </main>
         <footer className="site-foot">
           <div className="shell">
-            <p>
-              Catatan shift disimpan di memori browser dan kembali ke data awal setiap halaman dimuat
-              ulang. Untuk arsip mingguan, salin dulu angkanya ke buku setoran.
-            </p>
+            <p>Catatan tersimpan di browser ini. Hapus data situs untuk kembali ke data awal.</p>
           </div>
         </footer>
       </body>

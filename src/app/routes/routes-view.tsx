@@ -13,98 +13,89 @@ export function RoutesView() {
 
   return (
     <div className="shell page">
-      <div className="page-head">
-        <h1 className="page-title">Rute harian</h1>
-        <p className="page-lede">
-          Enam titik tunggu di Jakarta dengan jam ramainya, plus tiga jalur yang paling sering memberi
-          order pendek.
-        </p>
-      </div>
+      <div className="slip">
+        <header className="slip__head">
+          <div>
+            <h1 className="page-title">Rute harian</h1>
+            <p className="slip__week">Enam titik tunggu di Jakarta dengan jam ramainya, dan tiga jalur order pendek.</p>
+          </div>
+        </header>
 
-      <div className="sheet">
-        <section className="block block--first" aria-labelledby="zones-title">
-        <h2 id="zones-title" className="block__title">
-          Tiga jalur paling ramai
-        </h2>
-        <ol className="zones">
-          {HOT_ZONES.map((zone) => (
-            <li key={ zone }>
-              <p>{zone}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+        <div className="slip__body slip__body--board">
+          <aside className="slip__form" aria-labelledby="zones-title">
+            <h2 id="zones-title" className="block__title">
+              Tiga jalur paling ramai
+            </h2>
+            <ol className="zones">
+              {HOT_ZONES.map((zone) => (
+                <li key={zone}>
+                  <p>{zone}</p>
+                </li>
+              ))}
+            </ol>
+            <div className="note-block">
+              <h3 className="block__sub">Catatan aman</h3>
+              <p>
+                Pilih area terang, akses keluar jelas, dan titik tunggu yang tidak menutup arus kendaraan. Kalau
+                order sepi lebih dari dua puluh menit, pindah sebelum jam ramai berganti.
+              </p>
+            </div>
+          </aside>
 
-      <section className="block" aria-labelledby="spots-title">
-        <h2 id="spots-title" className="block__title">
-          Titik tunggu
-        </h2>
-        <p className="block__lede">
-          Urutan dari yang paling sering dipakai. Jam ramai bergeser waktu hujan atau ada event besar.
-        </p>
+          <section className="slip__table" aria-labelledby="spots-title">
+            <h2 id="spots-title" className="block__title">
+              Titik tunggu
+            </h2>
+            <table className="table table--spots">
+              <thead>
+                <tr>
+                  <th scope="col">Titik</th>
+                  <th scope="col" className="num">
+                    Rating
+                  </th>
+                  <th scope="col">Jam ramai</th>
+                </tr>
+              </thead>
+              <tbody>
+                {waitingSpots.map((spot) => (
+                  <tr key={spot.id}>
+                    <th scope="row">
+                      {spot.name}
+                      <span className="sub">
+                        {spot.area}. {spot.notes}
+                      </span>
+                      <span className="sub sub--tags">{spot.tags.join(', ')}</span>
+                    </th>
+                    <td className="num labelled" data-label="Rating">
+                      {spot.rating.toLocaleString('id-ID', { minimumFractionDigits: 1 })}
+                    </td>
+                    <td className="labelled" data-label="Jam ramai">
+                      <span className="mono">{spot.peakHours}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
 
-        <table className="table table--spots">
-          <thead>
-            <tr>
-              <th scope="col">Titik</th>
-              <th scope="col" className="num">
-                Rating
-              </th>
-              <th scope="col">Jam ramai</th>
-            </tr>
-          </thead>
-          <tbody>
-            {waitingSpots.map((spot) => (
-              <tr key={ spot.id }>
-                <th scope="row">
-                  {spot.name}
-                  <span className="sub">
-                    {spot.area}. {spot.notes}
-                  </span>
-                  <span className="sub sub--tags">{spot.tags.join(', ')}</span>
-                </th>
-                <td className="num labelled" data-label="Rating">
-                  {spot.rating.toLocaleString('id-ID', { minimumFractionDigits: 1 })}
-                </td>
-                <td className="labelled" data-label="Jam ramai">
-                  {spot.peakHours}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-
-      <section className="block" aria-labelledby="tips-title">
-        <h2 id="tips-title" className="block__title">
-          Saran driver
-        </h2>
-        <p className="block__lede">Enam catatan yang paling sering dibuka di papan.</p>
-
-        <div className="notes notes--two">
-          {communityTips.slice(0, 6).map((tip) => (
-            <article className="note" key={ tip.id }>
-              <div className="note__head">
-                <p className="note__meta">
-                  <span className="note__author">{tip.author}</span>
-                  <span>{tip.role}</span>
-                  <span>{tip.location}</span>
-                </p>
-                <p className="note__likes">{tip.likes} suka</p>
-              </div>
-              <p className="note__text">{tip.content}</p>
-            </article>
-          ))}
+            <h2 className="block__title block__title--gap">Saran driver</h2>
+            <div className="notes notes--two">
+              {communityTips.slice(0, 4).map((tip) => (
+                <article className="note" key={tip.id}>
+                  <div className="note__head">
+                    <p className="note__meta">
+                      <span className="note__author">{tip.author}</span>
+                      <span>
+                        {tip.role}, {tip.location}
+                      </span>
+                    </p>
+                    <p className="note__likes">{tip.likes} suka</p>
+                  </div>
+                  <p className="note__text">{tip.content}</p>
+                </article>
+              ))}
+            </div>
+          </section>
         </div>
-
-        <aside className="note-block">
-          <h3>Catatan aman</h3>
-          <p>
-            Pilih area terang, akses keluar yang jelas, dan titik tunggu yang tidak menutup arus
-            kendaraan. Kalau order sepi lebih dari dua puluh menit, pindah sebelum jam ramai berganti.
-          </p>
-        </aside>
-      </section>
       </div>
     </div>
   );

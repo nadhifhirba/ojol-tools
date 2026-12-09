@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
 export type EarningsEntry = {
   date: string;
@@ -38,6 +39,8 @@ type StoreState = {
   earningsEntries: EarningsEntry[];
   waitingSpots: WaitingSpot[];
   communityTips: CommunityTip[];
+  settled: boolean;
+  settleWeek: () => void;
   addEarningEntry: (entry: EarningsEntry) => void;
   addCommunityTip: (tip: Omit<CommunityTip, 'id' | 'createdAt' | 'likes'>) => void;
 };
@@ -77,6 +80,39 @@ const initialEarnings: EarningsEntry[] = [
     tips: 15000,
     expenses: 88000,
     notes: 'Macet Tebet bikin durasi naik, tapi ongkir masih aman.',
+  },
+  {
+    date: '2026-04-29',
+    trips: 9,
+    from: 'Senayan',
+    to: 'Blok M',
+    distance: 9.4,
+    earnings: 336000,
+    tips: 0,
+    expenses: 71000,
+    notes: 'Sepi sampai jam 10, ramai setelah ada acara di GBK.',
+  },
+  {
+    date: '2026-04-28',
+    trips: 13,
+    from: 'Kemayoran',
+    to: 'Senen',
+    distance: 15.8,
+    earnings: 455000,
+    tips: 20000,
+    expenses: 93000,
+    notes: 'Pagi padat, order pendek rapat ke arah Senen.',
+  },
+  {
+    date: '2026-04-27',
+    trips: 10,
+    from: 'Pasar Minggu',
+    to: 'Cawang',
+    distance: 11.2,
+    earnings: 372000,
+    tips: 10000,
+    expenses: 84000,
+    notes: 'Awal minggu, mulai agak siang.',
   },
 ];
 
@@ -242,24 +278,43 @@ const initialTips: CommunityTip[] = [
   },
 ];
 
-export const useOjolStore = create<StoreState>((set) => ({
-  earningsEntries: initialEarnings,
-  waitingSpots: initialSpots,
-  communityTips: initialTips,
-  addEarningEntry: (entry) =>
-    set((state) => ({
-      earningsEntries: [entry, ...state.earningsEntries.filter((item) => item.date !== entry.date)],
-    })),
-  addCommunityTip: (tip) =>
-    set((state) => ({
-      communityTips: [
-        {
-          ...tip,
-          id: `tip-${Date.now()}`,
-          createdAt: 'Baru saja',
-          likes: 0,
-        },
-        ...state.communityTips,
-      ],
-    })),
-}));
+export const useOjolStore = create<StoreState>()(
+  persist(
+    (set) => ({
+      earningsEntries: initialEarnings,
+      waitingSpots: initialSpots,
+      communityTips: initialTips,
+      settled: true,
+      settleWeek: () => set({ settled: true }),
+      addEarningEntry: (entry) =>
+        set((state) => ({
+          settled: false,
+          earningsEntries: [entry, ...state.earningsEntries.filter((item) => item.date !== entry.date)].sort(
+            (a, b) => b.date.localeCompare(a.date),
+          ),
+        })),
+      addCommunityTip: (tip) =>
+        set((state) => ({
+          communityTips: [
+            {
+              ...tip,
+              id: `tip-${Date.now()}`,
+              createdAt: 'Baru saja',
+              likes: 0,
+            },
+            ...state.communityTips,
+          ],
+        })),
+    }),
+    {
+      name: 'ojol-tools-setoran',
+      storage: createJSONStorage(() => localStorage),
+      skipHydration: true,
+      partialize: (state) => ({
+        earningsEntries: state.earningsEntries,
+        communityTips: state.communityTips,
+        settled: state.settled,
+      }),
+    },
+  ),
+);

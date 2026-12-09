@@ -63,3 +63,20 @@ export function todayKey() {
   const day = String(now.getDate()).padStart(2, '0');
   return `${now.getFullYear()}-${month}-${day}`;
 }
+
+export function formatNumber(value: number) {
+  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value);
+}
+
+export function parseDigits(text: string) {
+  const digits = text.replace(/[^0-9]/g, '');
+  return digits ? Number(digits) : 0;
+}
+
+export function weekBounds(iso: string) {
+  const date = new Date(`${iso}T00:00:00Z`);
+  const weekday = date.getUTCDay() || 7;
+  const start = new Date(date.getTime() - (weekday - 1) * 86400000);
+  const end = new Date(start.getTime() + 6 * 86400000);
+  return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
+}

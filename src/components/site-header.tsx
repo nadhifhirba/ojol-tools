@@ -16,8 +16,9 @@ export function SiteHeader() {
   return (
     <header className="site-head">
       <div className="shell site-head__inner">
-        <Link href="/" className="wordmark" aria-label="Ojol Tools, ke slip setoran">
-          Ojol Tools
+        <Link href="/" className="wordmark" aria-label="Setoran Ojol Tools, ke slip">
+          Setoran
+          <span className="wordmark__sub">Ojol Tools</span>
         </Link>
         <nav className="site-nav" aria-label="Halaman">
           {LINKS.map((link) => (
