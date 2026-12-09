@@ -41,11 +41,6 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         </a>
         <div className="pad">
           <div className="slip">
-            <div className="rules" aria-hidden="true">
-              {Array.from({ length: 12 }, (_, index) => (
-                <span key={index} />
-              ))}
-            </div>
             <main id="content" tabIndex={-1} className="slip__body">
               {children}
             </main>

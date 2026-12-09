@@ -43,6 +43,7 @@ type StoreState = {
   settleWeek: () => void;
   addEarningEntry: (entry: EarningsEntry) => void;
   addCommunityTip: (tip: Omit<CommunityTip, 'id' | 'createdAt' | 'likes'>) => void;
+  agreeTip: (id: string) => void;
 };
 
 const today = '2026-12-06';
@@ -292,6 +293,10 @@ export const useOjolStore = create<StoreState>()(
           earningsEntries: [entry, ...state.earningsEntries.filter((item) => item.date !== entry.date)].sort(
             (a, b) => b.date.localeCompare(a.date),
           ),
+        })),
+      agreeTip: (id) =>
+        set((state) => ({
+          communityTips: state.communityTips.map((tip) => (tip.id === id ? { ...tip, likes: tip.likes + 1 } : tip)),
         })),
       addCommunityTip: (tip) =>
         set((state) => ({

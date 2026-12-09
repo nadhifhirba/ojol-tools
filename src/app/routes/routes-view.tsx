@@ -1,13 +1,13 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { SlipHead } from '@/components/slip-head';
+import { SlipFoot, SlipHead } from '@/components/slip-head';
 import { useOjolStore } from '@/lib/store';
 
 const HOT_ZONES = [
-  'Stasiun Gambir, Dukuh Atas dan Sudirman paling cepat memutar order di jam berangkat kerja.',
+  'Stasiun Gambir, Dukuh Atas dan Blok M paling cepat memutar order di jam berangkat kerja.',
   'Bandara Soetta tetap stabil waktu cuaca jelek dan jadwal penerbangan sedang padat.',
-  'Mall besar seperti Kota Kasablanka, Blok M dan Kelapa Gading ramai di jam makan dan akhir pekan.',
+  'Mall besar seperti Kota Kasablanka dan Kelapa Gading ramai di jam makan dan akhir pekan.',
 ];
 
 const FIRST = 5;
@@ -41,10 +41,7 @@ export function RoutesView() {
     <>
       <SlipHead
         title="Titik tunggu dan jam ramai"
-        fields={[
-          { label: 'Wilayah', value: 'Jabodetabek' },
-          { label: 'Dicatat', value: `${waitingSpots.length} titik, Desember 2026` },
-        ]}
+        mark="Belum disetor"
       />
 
       <section className="sheet sheet--top" aria-labelledby="clock-title">
@@ -66,7 +63,7 @@ export function RoutesView() {
                   <span className="spot__no">{String(index + 1).padStart(2, '0')}</span>
                   <h3>{spot.name}</h3>
                   <p>
-                    {spot.area}, nilai {spot.rating.toLocaleString('id-ID', { minimumFractionDigits: 1 })}
+                    {spot.area}, skor driver {spot.rating.toLocaleString('id-ID', { minimumFractionDigits: 1 })} dari 5
                   </p>
                 </div>
                 <div className="spot__track">
@@ -93,7 +90,7 @@ export function RoutesView() {
           <ol className="lines">
             {HOT_ZONES.map((zone, index) => (
               <li key={zone}>
-                <span className="lines__no">{index + 1}</span>
+                <span className="lines__no">{String(index + 1).padStart(2, '0')}</span>
                 <p>{zone}</p>
               </li>
             ))}
@@ -118,6 +115,7 @@ export function RoutesView() {
           </ol>
         </div>
       </section>
+      <SlipFoot label="Titik tercatat" value={String(waitingSpots.length)} />
     </>
   );
 }

@@ -1,11 +1,12 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { SlipHead } from '@/components/slip-head';
+import { SlipFoot, SlipHead } from '@/components/slip-head';
 import { useOjolStore } from '@/lib/store';
 
 export function CommunityView() {
-  const { communityTips, addCommunityTip } = useOjolStore();
+  const { communityTips, addCommunityTip, agreeTip } = useOjolStore();
+  const [agreed, setAgreed] = useState<string[]>([]);
   const [author, setAuthor] = useState('');
   const [role, setRole] = useState('Ojol motor');
   const [location, setLocation] = useState('Jakarta');
@@ -41,10 +42,7 @@ export function CommunityView() {
     <>
       <SlipHead
         title="Buku catatan driver"
-        fields={[
-          { label: 'Isi buku', value: `${communityTips.length} catatan` },
-          { label: 'Urutan', value: 'Yang terbaru di atas' },
-        ]}
+        mark="Buku di HP ini"
       />
 
       <section className="sheet sheet--top">
@@ -58,9 +56,21 @@ export function CommunityView() {
                   <div className="note__body">
                     <p className="note__text">{tip.content}</p>
                     <p className="note__meta">
-                      <strong>{tip.author}</strong>, {tip.role.toLowerCase()} di {tip.location}. <span className="nowrap">{tip.createdAt}.</span>{' '}
-                      <span className="nowrap">{tip.likes} setuju</span>
+                      <strong>{tip.author}</strong>, {tip.role.toLowerCase()} di {tip.location}. <span className="nowrap">{tip.createdAt}.</span>
                     </p>
+                    <button
+                      type="button"
+                      className="agree"
+                      aria-pressed={agreed.includes(tip.id)}
+                      onClick={() => {
+                        if (agreed.includes(tip.id)) return;
+                        agreeTip(tip.id);
+                        setAgreed((current) => [...current, tip.id]);
+                      }}
+                    >
+                      {agreed.includes(tip.id) ? 'Sudah setuju' : 'Setuju'}
+                      <span className="agree__n">{tip.likes}</span>
+                    </button>
                   </div>
                 </li>
               ))}
@@ -125,10 +135,11 @@ export function CommunityView() {
             Masukkan ke buku
           </button>
           <p className={saved ? 'status status--ok' : 'status'} role="status">
-            {saved || 'Catatan tersimpan di browser ini.'}
+            {saved || 'Buku ini hanya tersimpan di HP ini, tidak dibagikan ke driver lain.'}
           </p>
         </form>
       </section>
+      <SlipFoot label="Jumlah catatan" value={String(communityTips.length)} />
     </>
   );
 }

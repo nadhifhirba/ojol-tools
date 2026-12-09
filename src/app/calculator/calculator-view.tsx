@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { MoneyInput } from '@/components/money-input';
-import { SlipHead } from '@/components/slip-head';
+import { SlipFoot, SlipHead } from '@/components/slip-head';
 import { formatNumber } from '@/lib/format';
 
 type Inputs = { trips: number; avg: number; fuel: number; rental: number };
@@ -33,16 +33,23 @@ export function CalculatorView() {
     <>
       <SlipHead
         title="Hitung sisa bawa pulang"
-        fields={[
-          { label: 'Lembar', value: 'Perkiraan, belum disetor' },
-          { label: 'Untuk', value: 'Satu shift, sebelum berangkat' },
-        ]}
+        mark="Belum disetor"
       />
 
       <section className="sheet sheet--top">
+        {result ? (
+          <p className={negative ? 'strip strip--minus' : 'strip'} aria-hidden="true">
+            <span>Sisa</span>
+            <strong>
+              Rp {negative ? '\u2212' : ''}
+              {formatNumber(Math.abs(result.net))}
+            </strong>
+          </p>
+        ) : null}
+
         <form className="calc" onSubmit={(event) => event.preventDefault()} noValidate aria-labelledby="calc-title">
           <h2 id="calc-title" className="section-title">
-            Isian shift
+            Isian narik
           </h2>
           <label className="field" htmlFor="calc-trips">
             <span className="label">Jumlah perjalanan</span>
@@ -66,7 +73,7 @@ export function CalculatorView() {
             <MoneyInput id="calc-fuel" value={inputs.fuel} onChange={(value) => update({ fuel: value })} />
           </label>
           <label className="field" htmlFor="calc-rental">
-            <span className="label">Sewa motor atau mobil</span>
+            <span className="label">Setoran ke pemilik</span>
             <MoneyInput id="calc-rental" value={inputs.rental} onChange={(value) => update({ rental: value })} />
           </label>
           {problem ? (
@@ -74,7 +81,7 @@ export function CalculatorView() {
               {problem}
             </p>
           ) : (
-            <p className="status">Angka awal: shift motor sore di Jakarta Selatan. Ganti sesuai ongkir di daerahmu.</p>
+            <p className="status">Angka awal: narik motor sore di Jakarta Selatan. Ganti sesuai ongkir di daerahmu.</p>
           )}
         </form>
 
@@ -99,18 +106,22 @@ export function CalculatorView() {
                   <dd>&minus;{formatNumber(result.fuel)}</dd>
                 </div>
                 <div className="ledger__row">
-                  <dt>Sewa</dt>
+                  <dt>Setoran ke pemilik</dt>
                   <dd>{result.rental > 0 ? <>&minus;{formatNumber(result.rental)}</> : 0}</dd>
                 </div>
                 <div className="ledger__row ledger__row--sum">
-                  <dt>Bersih per perjalanan</dt>
-                  <dd>{formatNumber(result.perTrip)}</dd>
+                  <dt>Sisa bawa pulang</dt>
+                  <dd>{negative ? '\u2212' : ''}{formatNumber(Math.abs(result.net))}</dd>
                 </div>
               </dl>
               <p className="figure__note">
                 {negative
-                  ? 'Bensin dan sewa lebih besar dari pendapatan. Tambah perjalanan, cari jam ramai, atau tekan biaya sewa dulu.'
-                  : 'Kalau sisanya tipis, ambil order yang cepat muter dan kurangi jarak kosong antar jemput.'}
+                  ? 'Bensin dan setoran lebih besar dari pendapatan. Tambah perjalanan, cari jam ramai, atau tawar setoran dulu.'
+                  : `Bersih Rp ${formatNumber(result.perTrip)} per perjalanan.${
+                      result.perTrip < 25000
+                        ? ' Tipis: ambil order yang cepat muter dan kurangi jarak kosong antar jemput.'
+                        : ''
+                    }`}
               </p>
             </>
           ) : (
@@ -118,6 +129,7 @@ export function CalculatorView() {
           )}
         </div>
       </section>
+      {result ? <SlipFoot label="Jumlah perkiraan" value={`Rp ${negative ? '\u2212' : ''}${formatNumber(Math.abs(result.net))}`} /> : null}
     </>
   );
 }

@@ -4,33 +4,29 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const SHEETS = [
-  { href: '/', label: 'Setoran', no: '1' },
-  { href: '/calculator', label: 'Hitung', no: '2' },
-  { href: '/routes', label: 'Rute', no: '3' },
-  { href: '/community', label: 'Catatan', no: '4' },
+  { href: '/', label: 'Slip' },
+  { href: '/calculator', label: 'Hitung' },
+  { href: '/routes', label: 'Rute' },
+  { href: '/community', label: 'Catatan' },
 ];
 
 export function SheetTabs() {
   const pathname = usePathname();
 
   return (
-    <nav className="tabs" aria-label="Lembar slip">
-      {SHEETS.map((sheet) => {
-        const current = pathname === sheet.href;
-        return (
+    <div className="rail">
+      <nav className="tabs" aria-label="Lembar slip">
+        {SHEETS.map((sheet) => (
           <Link
             key={sheet.href}
             href={sheet.href}
             className="tab"
-            aria-current={current ? 'page' : undefined}
+            aria-current={pathname === sheet.href ? 'page' : undefined}
           >
-            <span className="tab__no" aria-hidden="true">
-              {sheet.no}
-            </span>
-            <span className="tab__label">{sheet.label}</span>
+            {sheet.label}
           </Link>
-        );
-      })}
-    </nav>
+        ))}
+      </nav>
+    </div>
   );
 }
