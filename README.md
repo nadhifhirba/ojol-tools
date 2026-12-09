@@ -1,4 +1,4 @@
-# Ojol Tools
+# Setoran
 
 The weekly setoran slip for ride-hailing drivers: one sheet with the week's takings and a
 LUNAS stamp, a profit calculator, and a paper board of waiting spots and driver notes.
@@ -10,8 +10,8 @@ LUNAS stamp, a profit calculator, and a paper board of waiting spots and driver 
 - **Setoran** — the week's slip: trips, average per trip, today's takings, the total, a
   LUNAS stamp, a signature line and the counterfoil copy. A tally column beside it splits
   earnings, tips and running costs into the money actually kept.
-- **Hitung** — trips, average fare, fuel and rental; the sheet shows gross, what is left
-  after fuel, net per trip and the final figure, with a MINUS stamp when costs win.
+- **Hitung** — trips, average fare, fuel and rental; the result updates live with gross,
+  net per trip and the take-home figure, with a MINUS stamp when costs win.
 - **Rute** — three busy corridors, six waiting spots with rating and peak hours, six driver
   notes, and a safety note.
 - **Catatan** — a form that posts straight to the board, with required fields, then the ten

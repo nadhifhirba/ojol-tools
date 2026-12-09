@@ -1,20 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { JetBrains_Mono, Public_Sans, Special_Elite } from 'next/font/google';
+import { Karla, Special_Elite } from 'next/font/google';
 import { StoreHydrator } from '@/components/store-hydrator';
 import { SiteHeader } from '@/components/site-header';
 import './globals.css';
 
-const mono = JetBrains_Mono({
+const text = Karla({
   subsets: ['latin'],
-  weight: ['400', '700', '800'],
-  variable: '--font-mono-face',
-  display: 'swap',
-});
-
-const text = Public_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '500', '600', '700', '800'],
   variable: '--font-text-face',
   display: 'swap',
 });
@@ -27,7 +20,7 @@ const stamp = Special_Elite({
 });
 
 export const metadata: Metadata = {
-  title: 'Ojol Tools | slip setoran mingguan',
+  title: 'Setoran | slip setoran mingguan driver ojol',
   description:
     'Slip setoran mingguan untuk driver ojek online: rekap pendapatan, hitung untung bersih, dan simpan titik tunggu yang ramai.',
 };
@@ -35,12 +28,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#f2c9d2',
+  themeColor: '#f7c6d0',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="id" className={`${mono.variable} ${text.variable} ${stamp.variable}`}>
+    <html lang="id" className={`${text.variable} ${stamp.variable}`}>
       <body>
         <StoreHydrator />
         <a href="#content" className="skip-link">

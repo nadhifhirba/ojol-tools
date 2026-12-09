@@ -89,7 +89,7 @@ export default function HomePage() {
           </div>
           <p className="slip__no">
             <span>No. slip</span>
-            <strong>OT-{isoWeekNumber(anchor)}-26</strong>
+            <strong>ST-{isoWeekNumber(anchor)}-26</strong>
           </p>
         </header>
 

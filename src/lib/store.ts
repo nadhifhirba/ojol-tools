@@ -45,7 +45,7 @@ type StoreState = {
   addCommunityTip: (tip: Omit<CommunityTip, 'id' | 'createdAt' | 'likes'>) => void;
 };
 
-const today = '2026-05-02';
+const today = '2026-12-06';
 
 const initialEarnings: EarningsEntry[] = [
   {
@@ -60,7 +60,7 @@ const initialEarnings: EarningsEntry[] = [
     notes: 'Fokus pagi di Gambir, sore geser ke Kuningan saat hujan turun.',
   },
   {
-    date: '2026-05-01',
+    date: '2026-12-05',
     trips: 12,
     from: "Bandara Soetta",
     to: "Sudirman",
@@ -71,7 +71,7 @@ const initialEarnings: EarningsEntry[] = [
     notes: 'Order bandara lumayan stabil dari jam 11 sampai 15.',
   },
   {
-    date: '2026-04-30',
+    date: '2026-12-04',
     trips: 11,
     from: "Tebet",
     to: "Kemang",
@@ -82,7 +82,7 @@ const initialEarnings: EarningsEntry[] = [
     notes: 'Macet Tebet bikin durasi naik, tapi ongkir masih aman.',
   },
   {
-    date: '2026-04-29',
+    date: '2026-12-03',
     trips: 9,
     from: 'Senayan',
     to: 'Blok M',
@@ -93,7 +93,7 @@ const initialEarnings: EarningsEntry[] = [
     notes: 'Sepi sampai jam 10, ramai setelah ada acara di GBK.',
   },
   {
-    date: '2026-04-28',
+    date: '2026-12-02',
     trips: 13,
     from: 'Kemayoran',
     to: 'Senen',
@@ -104,7 +104,7 @@ const initialEarnings: EarningsEntry[] = [
     notes: 'Pagi padat, order pendek rapat ke arah Senen.',
   },
   {
-    date: '2026-04-27',
+    date: '2026-12-01',
     trips: 10,
     from: 'Pasar Minggu',
     to: 'Cawang',

@@ -126,15 +126,15 @@ export function CommunityView() {
                 {communityTips.map((tip) => (
                   <article className="note" key={tip.id}>
                     <div className="note__head">
-                      <p className="note__meta">
-                        <span className="note__author">{tip.author}</span>
-                        <span>
-                          {tip.role}, {tip.location}
-                        </span>
-                        <span>{tip.createdAt}</span>
-                      </p>
+                      <p className="note__author">{tip.author}</p>
                       <p className="note__likes">{tip.likes} suka</p>
                     </div>
+                    <p className="note__meta">
+                      <span>
+                        {tip.role}, {tip.location}
+                      </span>
+                      <span>{tip.createdAt}</span>
+                    </p>
                     <p className="note__text">{tip.content}</p>
                   </article>
                 ))}

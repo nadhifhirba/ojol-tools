@@ -3,30 +3,26 @@
 :root {
   color-scheme: light;
 
-  --color-ground: oklch(88.2% 0.046 8);
-  --color-paper: oklch(95.8% 0.022 8);
-  --color-paper-2: oklch(92.2% 0.034 8);
-  --color-paper-3: oklch(97.8% 0.009 8);
+  --color-ground: #f7c6d0;
+  --color-paper: #fbd9e0;
+  --color-paper-2: #f2b4c2;
+  --color-paper-3: #fff0f3;
 
-  --color-ink: oklch(21.5% 0.014 300);
-  --color-ink-2: oklch(32% 0.016 300);
-  --color-muted: oklch(41% 0.018 300);
-  --color-rule: oklch(79.5% 0.026 8);
-  --color-line: oklch(36% 0.03 300);
-  --color-error: oklch(42% 0.17 25);
+  --color-ink: #120d18;
+  --color-ink-2: #3b2c46;
+  --color-muted: #4a3a55;
+  --color-rule: #d795a7;
+  --color-line: #4a3a55;
+  --color-error: #9c0f2e;
 
-  --color-stamp: oklch(39.5% 0.152 302);
-  --color-stamp-hover: oklch(33% 0.16 302);
-  --color-stamp-ink: oklch(96.2% 0.012 8);
-  --color-bar-sub: oklch(85% 0.03 8);
-  --color-bar-hover: oklch(30% 0.04 300);
-  --color-bar-current: oklch(72% 0.14 302);
-  --color-placeholder: oklch(50% 0.015 300);
-  --color-focus: oklch(40% 0.19 302);
+  --color-stamp: #5b2a86;
+  --color-stamp-hover: #431c66;
+  --color-stamp-ink: #fff0f3;
+  --color-placeholder: #5f4d6a;
+  --color-focus: #3d1566;
 
   --font-text: var(--font-text-face), system-ui, sans-serif;
-  --font-mono: var(--font-mono-face), ui-monospace, monospace;
-  --font-stamp: var(--font-stamp-face), "Special Elite", serif;
+  --font-stamp: var(--font-stamp-face), "Special Elite", "Courier New", monospace;
 
   --text-label: 0.875rem;
   --text-body: 1rem;
@@ -129,11 +125,6 @@ a:hover {
   white-space: nowrap;
 }
 
-.mono {
-  font-family: var(--font-mono);
-  font-size: 0.9375rem;
-}
-
 .sr {
   position: absolute;
   width: 1px;
@@ -162,11 +153,13 @@ a:hover {
 /* masthead */
 
 .site-head {
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: var(--color-ground);
+  color: var(--color-ink);
+  border-bottom: 2px dashed var(--color-stamp);
 }
 
 .site-head__inner {
+  padding-block: 4px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -176,30 +169,28 @@ a:hover {
 
 .wordmark {
   display: inline-flex;
-  align-items: baseline;
-  gap: 10px;
-  min-height: 56px;
+  align-items: center;
+  min-height: 64px;
   align-self: stretch;
-  padding-block: 12px;
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  color: var(--color-stamp);
   text-decoration: none;
-  color: var(--color-paper);
   white-space: nowrap;
 }
 
 .wordmark:hover {
-  color: var(--color-paper);
+  color: var(--color-stamp-hover);
 }
 
-.wordmark__sub {
-  font-size: 0.875rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--color-bar-sub);
+.wordmark__box {
+  display: inline-block;
+  padding: 4px 12px 2px;
+  border: 3px double var(--color-stamp);
+  font-family: var(--font-stamp);
+  font-size: 1.75rem;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
 }
 
 .site-nav {
@@ -212,20 +203,20 @@ a:hover {
   align-items: center;
   min-height: 56px;
   padding-inline: 16px;
-  color: var(--color-paper);
-  font-weight: 500;
+  color: var(--color-ink);
+  font-weight: 600;
   text-decoration: none;
   border-bottom: 3px solid transparent;
   transition: background var(--dur-micro), border-color var(--dur-micro);
 }
 
 .site-nav a:hover {
-  background: var(--color-bar-hover);
-  color: var(--color-paper);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
 }
 
 .site-nav a[aria-current='page'] {
-  border-bottom-color: var(--color-bar-current);
+  border-bottom-color: var(--color-stamp);
   font-weight: 700;
 }
 
@@ -235,8 +226,7 @@ a:hover {
     align-items: stretch;
   }
   .wordmark {
-    min-height: 48px;
-    padding-block: 8px 0;
+    min-height: 56px;
   }
   .site-nav {
     margin-inline: -16px;
@@ -271,14 +261,14 @@ a:hover {
   justify-content: space-between;
   gap: 12px 24px;
   padding: 20px 24px;
-  border-bottom: 2px solid var(--color-ink);
+  border-bottom: 2px dashed var(--color-ink);
 }
 
 .page-title {
+  font-family: var(--font-stamp);
   font-size: var(--text-display);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.01em;
+  font-weight: 400;
+  line-height: 1.12;
 }
 
 .slip__week {
@@ -296,8 +286,8 @@ a:hover {
 }
 
 .slip__no strong {
-  font-family: var(--font-mono);
   font-size: 1rem;
+  font-weight: 700;
   color: var(--color-ink);
 }
 
@@ -353,9 +343,9 @@ a:hover {
 
 .box--tally dd {
   margin-top: 2px;
-  font-family: var(--font-mono);
-  font-size: 1.125rem;
+  font-size: 1.25rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .box__note {
@@ -370,11 +360,10 @@ a:hover {
 
 .amount {
   margin-top: 2px;
-  font-family: var(--font-mono);
+  font-family: var(--font-stamp);
   font-size: var(--text-amount);
-  font-weight: 800;
+  font-weight: 400;
   line-height: 1.1;
-  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -480,8 +469,9 @@ a:hover {
 }
 
 .block__title {
+  font-family: var(--font-stamp);
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.2;
 }
 
@@ -536,13 +526,9 @@ a:hover {
 
 .table .num {
   text-align: right;
-  font-family: var(--font-mono);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.table thead .num {
-  font-family: var(--font-text);
 }
 
 .table tfoot th,
@@ -616,7 +602,6 @@ textarea.input {
 
 .input--num,
 .input--plain-num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -637,8 +622,8 @@ textarea.input {
   border-right: 0;
   border-bottom-width: 2px;
   background: var(--color-paper-3);
-  font-family: var(--font-mono);
-  font-size: 0.9375rem;
+  font-size: 1rem;
+  font-weight: 600;
   color: var(--color-ink-2);
 }
 
@@ -710,6 +695,15 @@ textarea.input {
 
 /* notes and lists */
 
+.live {
+  padding: 10px 12px;
+  border: 1px dashed var(--color-stamp);
+  color: var(--color-ink);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+
 .zones {
   display: grid;
   gap: 12px;
@@ -735,8 +729,7 @@ textarea.input {
   height: 28px;
   border: 2px solid var(--color-stamp);
   color: var(--color-stamp);
-  font-family: var(--font-mono);
-  font-weight: 700;
+  font-family: var(--font-stamp);
 }
 
 .note-block {
@@ -773,6 +766,10 @@ textarea.input {
   gap: 12px;
 }
 
+.note__meta span {
+  white-space: nowrap;
+}
+
 .note__meta {
   display: flex;
   flex-wrap: wrap;
@@ -783,6 +780,7 @@ textarea.input {
 
 .note__author {
   font-weight: 700;
+  font-size: 1.0625rem;
   color: var(--color-ink);
 }
 
@@ -904,7 +902,6 @@ textarea.input {
   .table--trips .num::before {
     content: attr(data-label);
     display: block;
-    font-family: var(--font-text);
     font-size: var(--text-label);
     color: var(--color-ink-2);
   }
@@ -938,7 +935,6 @@ textarea.input {
   }
   .table--spots .labelled::before {
     content: attr(data-label) ': ';
-    font-family: var(--font-text);
     font-size: var(--text-label);
     color: var(--color-ink-2);
   }

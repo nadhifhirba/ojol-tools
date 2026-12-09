@@ -70,7 +70,7 @@ export function RoutesView() {
                       {spot.rating.toLocaleString('id-ID', { minimumFractionDigits: 1 })}
                     </td>
                     <td className="labelled" data-label="Jam ramai">
-                      <span className="mono">{spot.peakHours}</span>
+                      <span className="nowrap">{spot.peakHours}</span>
                     </td>
                   </tr>
                 ))}
@@ -82,14 +82,14 @@ export function RoutesView() {
               {communityTips.slice(0, 4).map((tip) => (
                 <article className="note" key={tip.id}>
                   <div className="note__head">
-                    <p className="note__meta">
-                      <span className="note__author">{tip.author}</span>
-                      <span>
-                        {tip.role}, {tip.location}
-                      </span>
-                    </p>
+                    <p className="note__author">{tip.author}</p>
                     <p className="note__likes">{tip.likes} suka</p>
                   </div>
+                  <p className="note__meta">
+                    <span>
+                      {tip.role}, {tip.location}
+                    </span>
+                  </p>
                   <p className="note__text">{tip.content}</p>
                 </article>
               ))}

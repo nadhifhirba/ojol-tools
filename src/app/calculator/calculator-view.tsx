@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { MoneyInput } from '@/components/money-input';
 import { formatRupiah } from '@/lib/format';
 
@@ -16,36 +16,18 @@ function compute({ trips, avg, fuel, rental }: Inputs) {
 
 export function CalculatorView() {
   const [inputs, setInputs] = useState<Inputs>(START);
-  const [shown, setShown] = useState<Inputs | null>(START);
-  const [error, setError] = useState('');
 
-  const stale = shown !== null && JSON.stringify(shown) !== JSON.stringify(inputs);
-  const result = shown ? compute(shown) : null;
+  const problem =
+    inputs.trips < 1
+      ? 'Isi jumlah perjalanan minimal 1, kalau tidak tidak ada yang bisa dihitung.'
+      : inputs.avg < 1
+        ? 'Isi rata-rata pendapatan per trip.'
+        : '';
+  const result = problem ? null : compute(inputs);
   const negative = result ? result.net < 0 : false;
+  const stampText = negative ? 'Minus' : 'Estimasi';
 
-  const update = (patch: Partial<Inputs>) => {
-    setInputs((current) => ({ ...current, ...patch }));
-    setError('');
-  };
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (inputs.trips < 1) {
-      setError('Isi jumlah perjalanan minimal 1, kalau tidak tidak ada yang bisa dihitung.');
-      setShown(null);
-      return;
-    }
-    if (inputs.avg < 1) {
-      setError('Isi rata-rata pendapatan per trip.');
-      setShown(null);
-      return;
-    }
-    setShown(inputs);
-  }
-
-  let stampText = 'Estimasi';
-  if (stale) stampText = 'Hitung ulang';
-  else if (negative) stampText = 'Minus';
+  const update = (patch: Partial<Inputs>) => setInputs((current) => ({ ...current, ...patch }));
 
   return (
     <div className="shell page">
@@ -58,7 +40,7 @@ export function CalculatorView() {
         </header>
 
         <div className="slip__body slip__body--even">
-          <form className="slip__form" onSubmit={submit} noValidate aria-labelledby="form-title">
+          <form className="slip__form" onSubmit={(event) => event.preventDefault()} noValidate aria-labelledby="form-title">
             <h2 id="form-title" className="block__title">
               Isian shift
             </h2>
@@ -71,8 +53,8 @@ export function CalculatorView() {
                 inputMode="numeric"
                 value={inputs.trips === 0 ? '' : String(inputs.trips)}
                 placeholder="0"
-                aria-invalid={error && inputs.trips < 1 ? true : undefined}
-                aria-describedby={error ? 'calc-error' : undefined}
+                aria-invalid={inputs.trips < 1 ? true : undefined}
+                aria-describedby={problem ? 'calc-error' : undefined}
                 onChange={(event) => update({ trips: Number(event.target.value.replace(/[^0-9]/g, '')) || 0 })}
               />
             </label>
@@ -89,15 +71,13 @@ export function CalculatorView() {
               <MoneyInput id="calc-rental" value={inputs.rental} onChange={(value) => update({ rental: value })} />
             </label>
 
-            {error ? (
+            {problem ? (
               <p className="field__error" id="calc-error" role="alert">
-                {error}
+                {problem}
               </p>
-            ) : null}
-
-            <button className="btn btn--wide btn--big" type="submit">
-              Hitung sisa bawa pulang
-            </button>
+            ) : (
+              <p className="live">Hasil hitungan ikut berubah setiap kali angka diganti.</p>
+            )}
             <p className="form__status">Angka awal contoh shift motor sore. Ganti sesuai ongkir di daerahmu.</p>
           </form>
 
@@ -111,7 +91,7 @@ export function CalculatorView() {
                 <div className="box box--hero">
                   <p className="box__label">Sisa bawa pulang</p>
                   <p className={negative ? 'amount amount--minus' : 'amount'}>{formatRupiah(result.net)}</p>
-                  <p className={stale || negative ? 'stamp stamp--open stamp--inline' : 'stamp stamp--draft stamp--inline'}>
+                  <p className={negative ? 'stamp stamp--open stamp--inline' : 'stamp stamp--draft stamp--inline'}>
                     {stampText}
                   </p>
                 </div>
@@ -144,7 +124,7 @@ export function CalculatorView() {
                 </p>
               </>
             ) : (
-              <p className="empty">Isi perjalanan dan pendapatan, lalu tekan Hitung sisa bawa pulang.</p>
+              <p className="empty">Isi jumlah perjalanan dan rata-rata pendapatan, hasilnya muncul di sini.</p>
             )}
           </section>
         </div>
