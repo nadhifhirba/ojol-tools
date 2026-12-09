@@ -130,7 +130,7 @@ const initialSpots: WaitingSpot[] = [
   },
   {
     id: 'soetta-t3',
-    name: 'Bandara Soetta Terminal 3',
+    name: 'Bandara Soetta Terminal\u00a03',
     area: 'Tangerang',
     lat: -6.1257,
     lng: 106.6559,
