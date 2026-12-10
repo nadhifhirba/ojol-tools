@@ -1,13 +1,14 @@
 'use client';
 
-import type { CSSProperties } from 'react';
-import { SlipFoot, SlipHead } from '@/components/slip-head';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { SlipHead } from '@/components/slip-head';
+import { tie } from '@/lib/format';
 import { useOjolStore } from '@/lib/store';
 
 const HOT_ZONES = [
-  'Stasiun Gambir, Dukuh Atas dan Blok M paling cepat memutar order di jam berangkat kerja.',
+  'Stasiun Gambir dan Dukuh Atas paling cepat memutar order di jam berangkat kerja.',
   'Bandara Soetta tetap stabil waktu cuaca jelek dan jadwal penerbangan sedang padat.',
-  'Mall besar seperti Kota Kasablanka dan Kelapa Gading ramai di jam makan dan akhir pekan.',
+  'Kota Kasablanka, Kuningan City dan Mall Kelapa Gading ramai di jam makan dan akhir pekan.',
 ];
 
 const FIRST = 5;
@@ -34,21 +35,48 @@ function place(from: number, to: number): CSSProperties {
   };
 }
 
+function clock(hour: number) {
+  const whole = Math.floor(hour);
+  const minutes = Math.round((hour - whole) * 60);
+  return `${String(whole).padStart(2, '0')}.${String(minutes).padStart(2, '0')}`;
+}
+
 export function RoutesView() {
   const { waitingSpots, communityTips } = useOjolStore();
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    const read = () => {
+      const date = new Date();
+      setNow(date.getHours() + date.getMinutes() / 60);
+    };
+    read();
+    const timer = window.setInterval(read, 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const inRange = now !== null && now >= FIRST && now <= LAST;
+  const nowStyle: CSSProperties | undefined = inRange ? { left: `${(((now as number) - FIRST) / SPAN) * 100}%` } : undefined;
 
   return (
     <>
-      <SlipHead
-        title="Titik tunggu dan jam ramai"
-        mark="Belum disetor"
-      />
+      <SlipHead title="Titik tunggu dan jam ramai" />
 
       <section className="sheet sheet--top" aria-labelledby="clock-title">
         <div className="clock">
           <h2 id="clock-title" className="section-title">
             Jam ramai per titik
           </h2>
+          <p className="legend">
+            <span className="legend__item">
+              <span className="legend__bar" aria-hidden="true" />
+              Jam ramai
+            </span>
+            <span className="legend__item">
+              <span className="legend__now" aria-hidden="true" />
+              {inRange ? `Sekarang, pukul ${clock(now as number)}` : 'Sekarang (di luar jam 05.00 sampai 24.00)'}
+            </span>
+          </p>
           <div className="clock__ruler" aria-hidden="true">
             {MARKS.map((mark) => (
               <span key={mark} style={{ left: `${((mark - FIRST) / SPAN) * 100}%` }}>
@@ -57,27 +85,32 @@ export function RoutesView() {
             ))}
           </div>
           <ol className="spots">
-            {waitingSpots.map((spot, index) => (
-              <li key={spot.id} className="spot">
-                <div className="spot__name">
-                  <span className="spot__no">{String(index + 1).padStart(2, '0')}</span>
-                  <h3>{spot.name}</h3>
-                  <p>
-                    {spot.area}, skor driver {spot.rating.toLocaleString('id-ID', { minimumFractionDigits: 1 })} dari 5
+            {waitingSpots.map((spot, index) => {
+              const busyNow = inRange && windows(spot.peakHours).some((slot) => (now as number) >= slot.from && (now as number) < slot.to);
+              return (
+                <li key={spot.id} className="spot">
+                  <div className="spot__name">
+                    <h3>{spot.name}</h3>
+                    <p>
+                      {spot.area}, skor driver {spot.rating.toLocaleString('id-ID', { minimumFractionDigits: 1 })}&nbsp;dari&nbsp;5
+                    </p>
+                    {now !== null ? (
+                      <p className={busyNow ? 'spot__state spot__state--on' : 'spot__state'}>{busyNow ? 'Ramai sekarang' : 'Belum ramai'}</p>
+                    ) : null}
+                  </div>
+                  <div className="spot__track" role="img" aria-label={`Jam ramai ${spot.name}: ${spot.peakHours}`}>
+                    {windows(spot.peakHours).map((slot) => (
+                      <span key={slot.label} className="spot__bar" style={place(slot.from, slot.to)} />
+                    ))}
+                    {nowStyle ? <span className="spot__now" style={nowStyle} aria-hidden="true" /> : null}
+                  </div>
+                  <p className="spot__note">
+                    <span className="spot__hours">{spot.peakHours.replace(/-/g, '\u2013').replace(/,/g, ',')}</span> {tie(spot.notes)}
                   </p>
-                </div>
-                <div className="spot__track">
-                  {windows(spot.peakHours).map((slot) => (
-                    <span key={slot.label} className="spot__bar" style={place(slot.from, slot.to)}>
-                      <span className="sr">Ramai {slot.label}</span>
-                    </span>
-                  ))}
-                </div>
-                <p className="spot__note">
-                  <span className="spot__hours">{spot.peakHours.replace(/-/g, '\u2013')}</span> {spot.notes}
-                </p>
-              </li>
-            ))}
+                  <span className="sr">Titik {index + 1}</span>
+                </li>
+              );
+            })}
           </ol>
         </div>
       </section>
@@ -85,20 +118,21 @@ export function RoutesView() {
       <section className="sheet" aria-labelledby="zones-title">
         <div className="zones">
           <h2 id="zones-title" className="section-title">
-            Tiga jalur paling ramai
+            Tiga titik paling ramai
           </h2>
           <ol className="lines">
             {HOT_ZONES.map((zone, index) => (
-              <li key={zone}>
-                <span className="lines__no">{String(index + 1).padStart(2, '0')}</span>
-                <p>{zone}</p>
+              <li key={index}>
+                <span className="lines__no">{index + 1}</span>
+                <p>{tie(zone)}</p>
               </li>
             ))}
           </ol>
           <h2 className="section-title section-title--gap">Supaya aman</h2>
           <p className="prose">
-            Pilih area terang, akses keluar jelas, dan titik tunggu yang tidak menutup arus kendaraan. Kalau order sepi
-            lebih dari dua puluh menit, pindah sebelum jam ramai berganti.
+            {tie(
+              'Pilih area terang, akses keluar jelas, dan titik tunggu yang tidak menutup arus kendaraan. Kalau order sepi lebih dari dua puluh menit, pindah sebelum jam ramai berganti.',
+            )}
           </p>
         </div>
         <div className="advice">
@@ -108,14 +142,13 @@ export function RoutesView() {
               <li key={tip.id}>
                 <span className="lines__no">{tip.author}</span>
                 <p>
-                  {tip.content} <span className="lines__meta">{tip.location}</span>
+                  {tie(tip.content)} <span className="lines__meta">{tip.location}</span>
                 </p>
               </li>
             ))}
           </ol>
         </div>
       </section>
-      <SlipFoot label="Titik tercatat" value={String(waitingSpots.length)} />
     </>
   );
 }

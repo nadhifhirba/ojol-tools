@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import { MoneyInput } from '@/components/money-input';
-import { SlipFoot, SlipHead } from '@/components/slip-head';
-import { formatNumber } from '@/lib/format';
+import { SlipHead } from '@/components/slip-head';
+import { formatNumber, tie } from '@/lib/format';
 
 type Inputs = { trips: number; avg: number; fuel: number; rental: number };
 
-const START: Inputs = { trips: 16, avg: 42000, fuel: 65000, rental: 0 };
+const START: Inputs = { trips: 12, avg: 21000, fuel: 38000, rental: 0 };
+const MAX = { trips: 60, avg: 400000, fuel: 500000, rental: 1000000 };
 
 function compute({ trips, avg, fuel, rental }: Inputs) {
   const gross = trips * avg;
@@ -20,28 +21,34 @@ export function CalculatorView() {
 
   const problem =
     inputs.trips < 1
-      ? 'Isi jumlah perjalanan minimal 1, kalau kosong tidak ada yang bisa dihitung.'
-      : inputs.avg < 1
-        ? 'Isi rata-rata pendapatan per perjalanan.'
-        : '';
+      ? 'Isi jumlah perjalanan, minimal 1.'
+      : inputs.trips > MAX.trips
+        ? `Jumlah perjalanan terlalu besar, maksimal ${MAX.trips} per hari.`
+        : inputs.avg < 1
+          ? 'Isi rata-rata per perjalanan.'
+          : inputs.avg > MAX.avg
+            ? 'Rata-rata per perjalanan terlalu besar.'
+            : inputs.fuel > MAX.fuel
+              ? 'Bensin terlalu besar untuk satu hari.'
+              : inputs.rental > MAX.rental
+                ? 'Sewa terlalu besar untuk satu hari.'
+                : '';
   const result = problem ? null : compute(inputs);
   const negative = result ? result.net < 0 : false;
+  const rentalOver = Boolean(result) && inputs.rental > (result?.gross ?? 0);
 
   const update = (patch: Partial<Inputs>) => setInputs((current) => ({ ...current, ...patch }));
 
   return (
     <>
-      <SlipHead
-        title="Hitung sisa bawa pulang"
-        mark="Belum disetor"
-      />
+      <SlipHead title="Hitung sisa bawa pulang" />
 
       <section className="sheet sheet--top">
         {result ? (
           <p className={negative ? 'strip strip--minus' : 'strip'} aria-hidden="true">
-            <span>Sisa</span>
+            <span>Sisa bawa pulang</span>
             <strong>
-              Rp {negative ? '\u2212' : ''}
+              Rp&nbsp;{negative ? '\u2212' : ''}
               {formatNumber(Math.abs(result.net))}
             </strong>
           </p>
@@ -49,44 +56,74 @@ export function CalculatorView() {
 
         <form className="calc" onSubmit={(event) => event.preventDefault()} noValidate aria-labelledby="calc-title">
           <h2 id="calc-title" className="section-title">
-            Isian narik
+            Isian narik hari ini
           </h2>
-          <label className="field" htmlFor="calc-trips">
-            <span className="label">Jumlah perjalanan</span>
-            <input
+          <div className="field">
+            <label className="label" htmlFor="calc-trips">
+              Jumlah perjalanan
+            </label>
+            <MoneyInput
               id="calc-trips"
-              className="input input--num input--big"
-              inputMode="numeric"
-              value={inputs.trips === 0 ? '' : String(inputs.trips)}
-              placeholder="0"
-              aria-invalid={inputs.trips < 1 ? true : undefined}
-              aria-describedby={problem ? 'calc-error' : undefined}
-              onChange={(event) => update({ trips: Number(event.target.value.replace(/[^0-9]/g, '')) || 0 })}
+              unit="kali"
+              unitAfter
+              value={inputs.trips}
+              max={MAX.trips}
+              maxMessage={`Terlalu banyak: maksimal ${MAX.trips} per hari.`}
+              required="Isi jumlah perjalanan, minimal 1."
+              onChange={(value) => update({ trips: value })}
             />
-          </label>
-          <label className="field" htmlFor="calc-avg">
-            <span className="label">Rata-rata per perjalanan</span>
-            <MoneyInput id="calc-avg" value={inputs.avg} onChange={(value) => update({ avg: value })} />
-          </label>
-          <label className="field" htmlFor="calc-fuel">
-            <span className="label">Bensin</span>
-            <MoneyInput id="calc-fuel" value={inputs.fuel} onChange={(value) => update({ fuel: value })} />
-          </label>
-          <label className="field" htmlFor="calc-rental">
-            <span className="label">Setoran ke pemilik</span>
-            <MoneyInput id="calc-rental" value={inputs.rental} onChange={(value) => update({ rental: value })} />
-          </label>
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="calc-avg">
+              Rata-rata per perjalanan
+            </label>
+            <MoneyInput
+              id="calc-avg"
+              value={inputs.avg}
+              max={MAX.avg}
+              maxMessage="Terlalu besar untuk satu perjalanan."
+              required="Isi rata-rata per perjalanan."
+              onChange={(value) => update({ avg: value })}
+            />
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="calc-fuel">
+              Bensin
+            </label>
+            <MoneyInput
+              id="calc-fuel"
+              value={inputs.fuel}
+              max={MAX.fuel}
+              maxMessage="Terlalu besar untuk satu hari."
+              zeroFilled
+              onChange={(value) => update({ fuel: value })}
+            />
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="calc-rental">
+              Sewa motor ke pemilik
+            </label>
+            <MoneyInput
+              id="calc-rental"
+              value={inputs.rental}
+              max={MAX.rental}
+              maxMessage="Terlalu besar untuk satu hari."
+              zeroFilled
+              onChange={(value) => update({ rental: value })}
+            />
+            {rentalOver ? <span className="error">Sewa lebih besar dari pendapatan kotor, sisa jadi minus.</span> : null}
+          </div>
           {problem ? (
             <p className="error" id="calc-error" role="alert">
               {problem}
             </p>
           ) : (
-            <p className="status">Angka awal: narik motor sore di Jakarta Selatan. Ganti sesuai ongkir di daerahmu.</p>
+            <p className="status">{tie('Angka awal: narik motor sore di Jakarta Selatan. Ganti sesuai ongkos di daerahmu.')}</p>
           )}
         </form>
 
         <div className="figure figure--calc" aria-live="polite">
-          <p className="label">Perkiraan sisa bawa pulang</p>
+          <p className="label label--hero">Sisa bawa pulang</p>
           {result ? (
             <>
               <p className={negative ? 'figure__amount figure__amount--minus' : 'figure__amount'}>
@@ -106,30 +143,32 @@ export function CalculatorView() {
                   <dd>&minus;{formatNumber(result.fuel)}</dd>
                 </div>
                 <div className="ledger__row">
-                  <dt>Setoran ke pemilik</dt>
+                  <dt>Sewa motor</dt>
                   <dd>{result.rental > 0 ? <>&minus;{formatNumber(result.rental)}</> : 0}</dd>
                 </div>
                 <div className="ledger__row ledger__row--sum">
                   <dt>Sisa bawa pulang</dt>
-                  <dd>{negative ? '\u2212' : ''}{formatNumber(Math.abs(result.net))}</dd>
+                  <dd>
+                    {negative ? '\u2212' : ''}
+                    {formatNumber(Math.abs(result.net))}
+                  </dd>
                 </div>
               </dl>
               <p className="figure__note">
                 {negative
-                  ? 'Bensin dan setoran lebih besar dari pendapatan. Tambah perjalanan, cari jam ramai, atau tawar setoran dulu.'
-                  : `Bersih Rp ${formatNumber(result.perTrip)} per perjalanan.${
-                      result.perTrip < 25000
-                        ? ' Tipis: ambil order yang cepat muter dan kurangi jarak kosong antar jemput.'
+                  ? tie('Bensin dan sewa lebih besar dari pendapatan. Tambah perjalanan, cari jam ramai, atau tawar sewa dulu.')
+                  : `${tie(`Rp ${formatNumber(result.perTrip)} bersih per perjalanan.`)}${
+                      result.perTrip < 15000
+                        ? ' ' + tie('Tipis: ambil order yang cepat muter dan kurangi jarak kosong antar jemput.')
                         : ''
                     }`}
               </p>
             </>
           ) : (
-            <p className="empty">Isi jumlah perjalanan dan rata-rata per perjalanan. Hasilnya muncul di sini.</p>
+            <p className="empty">{tie('Belum bisa dihitung. Perbaiki isian yang bertanda merah, hasilnya muncul di sini.')}</p>
           )}
         </div>
       </section>
-      {result ? <SlipFoot label="Jumlah perkiraan" value={`Rp ${negative ? '\u2212' : ''}${formatNumber(Math.abs(result.net))}`} /> : null}
     </>
   );
 }

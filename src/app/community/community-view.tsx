@@ -1,62 +1,78 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { SlipFoot, SlipHead } from '@/components/slip-head';
+import { SlipHead } from '@/components/slip-head';
+import { tie } from '@/lib/format';
 import { useOjolStore } from '@/lib/store';
 
+const ROLES = ['Ojol motor', 'Driver mobil'];
+
 export function CommunityView() {
-  const { communityTips, addCommunityTip, agreeTip } = useOjolStore();
+  const { communityTips, waitingSpots, addCommunityTip, agreeTip } = useOjolStore();
   const [agreed, setAgreed] = useState<string[]>([]);
   const [author, setAuthor] = useState('');
-  const [role, setRole] = useState('Ojol motor');
-  const [location, setLocation] = useState('Jakarta');
+  const [role, setRole] = useState(ROLES[0]);
+  const [location, setLocation] = useState('');
   const [content, setContent] = useState('');
-  const [error, setError] = useState('');
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState('');
+
+  const problems = {
+    author: !author.trim() ? 'Isi nama atau nama panggilan.' : author.trim().length > 30 ? 'Nama terlalu panjang, maksimal 30 huruf.' : '',
+    location: !location.trim() ? 'Isi lokasi, contoh Gambir.' : '',
+    content: !content.trim()
+      ? 'Tulis isi catatan.'
+      : content.trim().length < 20
+        ? 'Terlalu pendek, tulis minimal 20 huruf.'
+        : content.trim().length > 280
+          ? 'Terlalu panjang, maksimal 280 huruf.'
+          : '',
+  };
+  const reason = problems.author || problems.location || problems.content;
+  const show = (key: keyof typeof problems) => (touched[key] ? problems[key] : '');
+  const touch = (key: string) => setTouched((current) => ({ ...current, [key]: true }));
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (!author.trim() || !content.trim()) {
-      setError('Nama dan isi catatan perlu diisi dulu.');
-      setSaved('');
-      return;
-    }
+    if (reason) return;
 
     addCommunityTip({
       author: author.trim(),
-      role: role.trim() || 'Ojol motor',
-      location: location.trim() || 'Jakarta',
+      role,
+      location: location.trim(),
       content: content.trim(),
     });
 
     setSaved(`Catatan dari ${author.trim()} sudah masuk buku, paling atas.`);
     setAuthor('');
-    setRole('Ojol motor');
-    setLocation('Jakarta');
+    setRole(ROLES[0]);
+    setLocation('');
     setContent('');
-    setError('');
+    setTouched({});
   }
 
   return (
     <>
-      <SlipHead
-        title="Buku catatan driver"
-        mark="Buku di HP ini"
-      />
+      <SlipHead title="Buku catatan driver" note="Tersimpan di HP ini" />
 
       <section className="sheet sheet--top">
         <div className="notes">
-          <h2 className="section-title">Catatan masuk</h2>
+          <h2 className="section-title">Catatan terbaru</h2>
+          <p className="jump">
+            <a className="link" href="#tulis">
+              Tulis catatan
+            </a>
+            <span className="jump__note">Terbaru di atas. Urutan waktu, bukan peringkat.</span>
+          </p>
           {communityTips.length > 0 ? (
             <ol className="notes__list">
-              {communityTips.map((tip, index) => (
+              {communityTips.map((tip) => (
                 <li className="note" key={tip.id}>
-                  <span className="note__no">{String(communityTips.length - index).padStart(2, '0')}</span>
+                  <p className="note__when">{tip.createdAt}</p>
                   <div className="note__body">
-                    <p className="note__text">{tip.content}</p>
+                    <p className="note__text">{tie(tip.content)}</p>
                     <p className="note__meta">
-                      <strong>{tip.author}</strong>, {tip.role.toLowerCase()} di {tip.location}. <span className="nowrap">{tip.createdAt}.</span>
+                      <strong>{tip.author}</strong>, {tip.role.toLowerCase()} di {tip.location}
                     </p>
                     <button
                       type="button"
@@ -80,12 +96,14 @@ export function CommunityView() {
           )}
         </div>
 
-        <form className="entry entry--sticky" onSubmit={handleSubmit} noValidate aria-labelledby="write-title">
+        <form id="tulis" className="entry entry--sticky" onSubmit={handleSubmit} noValidate aria-labelledby="write-title">
           <h2 id="write-title" className="section-title">
             Tulis catatan
           </h2>
-          <label className="field" htmlFor="note-author">
-            <span className="label">Nama</span>
+          <div className="field">
+            <label className="label" htmlFor="note-author">
+              Nama
+            </label>
             <input
               id="note-author"
               className="input"
@@ -93,28 +111,63 @@ export function CommunityView() {
               autoComplete="nickname"
               value={author}
               onChange={(event) => setAuthor(event.target.value)}
+              onBlur={() => touch('author')}
               placeholder="Andi"
-              aria-invalid={error && !author.trim() ? true : undefined}
+              aria-invalid={show('author') ? true : undefined}
+              aria-describedby={show('author') ? 'note-author-error' : undefined}
             />
-          </label>
+            {show('author') ? (
+              <span className="error" id="note-author-error">
+                {show('author')}
+              </span>
+            ) : null}
+          </div>
           <div className="pair">
-            <label className="field" htmlFor="note-role">
-              <span className="label">Kendaraan</span>
-              <input id="note-role" className="input" name="peran" value={role} onChange={(event) => setRole(event.target.value)} />
-            </label>
-            <label className="field" htmlFor="note-place">
-              <span className="label">Lokasi</span>
+            <div className="field">
+              <label className="label" htmlFor="note-role">
+                Kendaraan
+              </label>
+              <select id="note-role" className="input input--select" name="peran" value={role} onChange={(event) => setRole(event.target.value)}>
+                {ROLES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="note-place">
+                Lokasi
+              </label>
               <input
                 id="note-place"
                 className="input"
                 name="lokasi"
+                list="spot-names"
+                autoComplete="off"
                 value={location}
+                placeholder="Gambir"
                 onChange={(event) => setLocation(event.target.value)}
+                onBlur={() => touch('location')}
+                aria-invalid={show('location') ? true : undefined}
+                aria-describedby={show('location') ? 'note-place-error' : undefined}
               />
-            </label>
+              <datalist id="spot-names">
+                {waitingSpots.map((spot) => (
+                  <option key={spot.id} value={spot.name} />
+                ))}
+              </datalist>
+            </div>
           </div>
-          <label className="field" htmlFor="note-text">
-            <span className="label">Isi catatan</span>
+          {show('location') ? (
+            <p className="error" id="note-place-error">
+              {show('location')}
+            </p>
+          ) : null}
+          <div className="field">
+            <label className="label" htmlFor="note-text">
+              Isi catatan
+            </label>
             <textarea
               id="note-text"
               className="input input--area"
@@ -122,24 +175,29 @@ export function CommunityView() {
               rows={5}
               value={content}
               onChange={(event) => setContent(event.target.value)}
+              onBlur={() => touch('content')}
               placeholder="Setelah hujan, pindah ke dekat stasiun. Order pendek lebih cepat muter."
-              aria-invalid={error && !content.trim() ? true : undefined}
+              aria-invalid={show('content') ? true : undefined}
+              aria-describedby={show('content') ? 'note-text-error' : 'note-count'}
             />
-          </label>
-          {error ? (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <button className="press" type="submit">
+            {show('content') ? (
+              <span className="error" id="note-text-error">
+                {show('content')}
+              </span>
+            ) : (
+              <span className="field__hint" id="note-count">
+                {content.trim().length} dari 280 huruf
+              </span>
+            )}
+          </div>
+          <button className="press" type="submit" disabled={Boolean(reason)} aria-describedby="note-reason">
             Masukkan ke buku
           </button>
-          <p className={saved ? 'status status--ok' : 'status'} role="status">
-            {saved || 'Buku ini hanya tersimpan di HP ini, tidak dibagikan ke driver lain.'}
+          <p className={saved ? 'status status--ok' : 'status'} id="note-reason" role="status">
+            {saved || (reason ? `Belum bisa disimpan. ${reason}` : tie('Buku ini hanya tersimpan di HP ini, tidak dibagikan ke driver lain.'))}
           </p>
         </form>
       </section>
-      <SlipFoot label="Jumlah catatan" value={String(communityTips.length)} />
     </>
   );
 }

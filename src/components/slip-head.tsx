@@ -1,23 +1,23 @@
 'use client';
 
 import Link from 'next/link';
-import { isoWeekNumber, todayKey } from '@/lib/format';
-import { useOjolStore } from '@/lib/store';
+import { isoWeekNumber } from '@/lib/format';
+import { TODAY, useOjolStore } from '@/lib/store';
 
 type Field = { label: string; value: string };
 
 type Props = {
-  title: string;
+  title?: string;
   fields?: Field[];
-  mark?: string;
+  note?: string;
 };
 
 function useSlipNumber() {
   const latest = useOjolStore((state) => state.earningsEntries[0]?.date);
-  return `ST-${isoWeekNumber(latest ?? todayKey())}-26`;
+  return `ST-${isoWeekNumber(latest ?? TODAY)}-26`;
 }
 
-export function SlipHead({ title, fields = [], mark }: Props) {
+export function SlipHead({ title, fields = [], note }: Props) {
   const serial = useSlipNumber();
   const all = [...fields, { label: 'No. slip', value: serial }];
 
@@ -27,7 +27,7 @@ export function SlipHead({ title, fields = [], mark }: Props) {
         <Link href="/" className="wordmark" aria-label="Setoran, kembali ke slip">
           Set<span className="wordmark__o">o</span>ran
         </Link>
-        <h1 className="head__title">{title}</h1>
+        {title ? <h1 className="head__title">{title}</h1> : null}
       </div>
       <dl className="head__fields">
         {all.map((field) => (
@@ -36,26 +36,13 @@ export function SlipHead({ title, fields = [], mark }: Props) {
             <dd>{field.value}</dd>
           </div>
         ))}
-        {mark ? (
-          <div className="head__field head__field--mark">
-            <dt className="sr">Status</dt>
-            <dd className="tag">{mark}</dd>
+        {note ? (
+          <div className="head__field">
+            <dt>Buku</dt>
+            <dd>{note}</dd>
           </div>
         ) : null}
       </dl>
     </header>
-  );
-}
-
-export function SlipFoot({ label, value }: { label: string; value: string }) {
-  const serial = useSlipNumber();
-  return (
-    <footer className="foot">
-      <p className="foot__sum">
-        <span>{label}</span>
-        <strong>{value}</strong>
-      </p>
-      <p className="foot__no">{serial}</p>
-    </footer>
   );
 }

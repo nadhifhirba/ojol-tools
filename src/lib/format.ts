@@ -80,3 +80,16 @@ export function weekBounds(iso: string) {
   const end = new Date(start.getTime() + 6 * 86400000);
   return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
 }
+
+export function formatKm(value: number) {
+  return new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
+}
+
+export function rupiah(value: number) {
+  return `Rp\u00a0${value < 0 ? '\u2212' : ''}${formatNumber(Math.abs(value))}`;
+}
+
+export function tie(text: string) {
+  const at = text.lastIndexOf(' ');
+  return at > 0 ? `${text.slice(0, at)}\u00a0${text.slice(at + 1)}` : text;
+}

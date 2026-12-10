@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import { MoneyInput } from '@/components/money-input';
 import { SlipHead } from '@/components/slip-head';
-import { formatDay, formatNumber, formatPeriod, isoWeekNumber, todayKey, weekBounds } from '@/lib/format';
-import { useOjolStore, type EarningsEntry } from '@/lib/store';
+import { formatDay, formatKm, formatNumber, formatPeriod, isoWeekNumber, tie, weekBounds } from '@/lib/format';
+import { TODAY, useOjolStore, type EarningsEntry } from '@/lib/store';
 
 type Draft = {
   date: string;
@@ -18,9 +18,13 @@ type Draft = {
   expenses: number;
 };
 
+const LIMIT = { trips: 80, km: 400, earnings: 3000000, tips: 1000000, expenses: 2000000 };
+
 const blank = (date: string): Draft => ({ date, from: '', to: '', trips: 0, distance: '', earnings: 0, tips: 0, expenses: 0 });
 
 const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const DAY_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 function addDays(iso: string, count: number) {
   const date = new Date(`${iso}T00:00:00Z`);
@@ -28,8 +32,16 @@ function addDays(iso: string, count: number) {
   return date.toISOString().slice(0, 10);
 }
 
-function dayName(iso: string) {
-  return DAY_NAMES[new Date(`${iso}T00:00:00Z`).getUTCDay()];
+function weekday(iso: string) {
+  return new Date(`${iso}T00:00:00Z`).getUTCDay();
+}
+
+function shortDay(iso: string) {
+  return `${Number(iso.slice(8))} ${MONTH_SHORT[Number(iso.slice(5, 7)) - 1]}`;
+}
+
+function parseKm(text: string) {
+  return Number(text.replace(',', '.'));
 }
 
 function fromEntry(entry: EarningsEntry): Draft {
@@ -45,9 +57,31 @@ function fromEntry(entry: EarningsEntry): Draft {
   };
 }
 
+function sameDraft(a: Draft, b: Draft) {
+  return (
+    a.from.trim() === b.from.trim() &&
+    a.to.trim() === b.to.trim() &&
+    a.trips === b.trips &&
+    parseKm(a.distance || '0') === parseKm(b.distance || '0') &&
+    a.earnings === b.earnings &&
+    a.tips === b.tips &&
+    a.expenses === b.expenses
+  );
+}
+
 function stampDate(iso: string) {
   const [year, month, day] = iso.split('-');
   return `${day}.${month}.${year.slice(2)}`;
+}
+
+function kmProblem(text: string) {
+  const value = text.trim();
+  if (!value) return 'Isi jarak total hari ini, contoh 52,4.';
+  if (value.startsWith('-')) return 'Jarak tidak boleh minus.';
+  if (!/^\d+([.,]\d{1,2})?$/.test(value)) return 'Format jarak salah. Tulis angka dengan koma, contoh 52,4.';
+  if (parseKm(value) <= 0) return 'Jarak harus lebih dari 0 km.';
+  if (parseKm(value) > LIMIT.km) return `Terlalu jauh: maksimal ${LIMIT.km} km per hari.`;
+  return '';
 }
 
 export default function SlipPage() {
@@ -56,7 +90,7 @@ export default function SlipPage() {
   const settleWeek = useOjolStore((state) => state.settleWeek);
   const addEarningEntry = useOjolStore((state) => state.addEarningEntry);
 
-  const anchor = entries[0]?.date ?? todayKey();
+  const anchor = entries[0]?.date ?? TODAY;
   const { start, end } = weekBounds(anchor);
   const week = entries.filter((entry) => entry.date >= start && entry.date <= end);
   const weekNo = isoWeekNumber(anchor);
@@ -73,80 +107,121 @@ export default function SlipPage() {
   const perTrip = tripCount > 0 ? Math.round(kept / tripCount) : 0;
   const stamped = settled && week.length > 0;
 
-  const [draft, setDraft] = useState<Draft>(() => (entries[0] ? fromEntry(entries[0]) : blank(anchor)));
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const firstOpen = days.find((day) => day <= TODAY && !week.some((entry) => entry.date === day));
+  const [draft, setDraft] = useState<Draft>(() => (firstOpen ? blank(firstOpen) : entries[0] ? fromEntry(entries[0]) : blank(anchor)));
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [confirming, setConfirming] = useState(false);
   const [saved, setSaved] = useState('');
 
-  const replacing = week.some((entry) => entry.date === draft.date);
+  const existing = entries.find((entry) => entry.date === draft.date);
+  const replacing = Boolean(existing);
+  const dirty = existing ? !sameDraft(draft, fromEntry(existing)) : true;
+
+  const problems = {
+    route: !draft.from.trim() || !draft.to.trim() ? 'Isi titik jemput dan tujuan utama.' : '',
+    trips:
+      draft.trips < 1
+        ? 'Isi minimal 1 perjalanan.'
+        : draft.trips > LIMIT.trips
+          ? `Terlalu banyak: maksimal ${LIMIT.trips} perjalanan per hari.`
+          : '',
+    km: kmProblem(draft.distance),
+    earnings: draft.earnings < 1 ? 'Isi pendapatan hari ini.' : draft.earnings > LIMIT.earnings ? 'Terlalu besar untuk satu hari.' : '',
+    tips: draft.tips > LIMIT.tips ? 'Terlalu besar untuk satu hari.' : '',
+    expenses: draft.expenses > LIMIT.expenses ? 'Terlalu besar untuk satu hari.' : '',
+  };
+  const blocker = [problems.trips, problems.route, problems.km, problems.earnings, problems.tips, problems.expenses].find(Boolean) ?? '';
+  const reason = blocker || (replacing && !dirty ? 'Belum ada yang diubah dari catatan tersimpan.' : '');
+  const canSave = reason === '';
+  const show = (key: keyof typeof problems) => (touched[key] ? problems[key] : '');
+  const touch = (key: string) => setTouched((current) => ({ ...current, [key]: true }));
+
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
     setSaved('');
+    setConfirming(false);
   };
 
   function pickDay(date: string) {
-    const existing = entries.find((entry) => entry.date === date);
-    setDraft(existing ? fromEntry(existing) : blank(date));
-    setErrors({});
+    const found = entries.find((entry) => entry.date === date);
+    setDraft(found ? fromEntry(found) : blank(date));
+    setTouched({});
+    setConfirming(false);
     setSaved('');
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const next: Record<string, string> = {};
-    if (draft.trips < 1) next.trips = 'Isi minimal 1 perjalanan.';
-    if (!draft.from.trim() || !draft.to.trim()) next.route = 'Isi titik jemput dan tujuan utama.';
-    if (draft.earnings < 1) next.earnings = 'Isi pendapatan hari ini.';
-    setErrors(next);
-    if (Object.keys(next).length > 0) return;
-
+  function save() {
     addEarningEntry({
       date: draft.date,
       trips: draft.trips,
       from: draft.from.trim(),
       to: draft.to.trim(),
-      distance: Number(draft.distance.replace(',', '.')) || 0,
+      distance: Math.round(parseKm(draft.distance) * 10) / 10,
       earnings: draft.earnings,
       tips: draft.tips,
       expenses: draft.expenses,
       notes: '',
     });
-    setSaved(`Baris ${formatDay(draft.date)} sudah masuk slip. Minta stempel lagi setelah semua hari tercatat.`);
-    const following = days.find((day) => day !== draft.date && !week.some((entry) => entry.date === day));
+    setSaved(
+      replacing
+        ? `Catatan ${shortDay(draft.date)} diperbarui.${stamped ? ' Stempel dilepas, setor lagi kalau sudah pas.' : ''}`
+        : `Catatan ${shortDay(draft.date)} sudah masuk slip. Setor dan stempel setelah semua hari tercatat.`,
+    );
+    const following = days.find((day) => day !== draft.date && day <= TODAY && !week.some((entry) => entry.date === day));
     setDraft(following ? blank(following) : { ...draft });
+    setTouched({});
+    setConfirming(false);
   }
 
-  const period = week.length > 0 ? formatPeriod(start, end) : 'belum ada catatan';
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canSave) return;
+    if (replacing) {
+      setConfirming(true);
+      return;
+    }
+    save();
+  }
+
+  const period = formatPeriod(start, end);
+  const changed = existing && dirty;
 
   return (
     <>
       <SlipHead
-        title="Slip setoran mingguan"
         fields={[
           { label: 'Penyetor', value: 'Driver motor, Jaksel' },
-          { label: `Minggu ${weekNo}`, value: period },
+          { label: `Pekan ${weekNo}`, value: period },
         ]}
       />
 
       <section className="sheet sheet--top" aria-labelledby="sum-label">
         <div className="figure">
-          <h2 id="sum-label" className="label">
-            Sisa bawa pulang minggu ini
-          </h2>
+          <h1 id="sum-label" className="label label--hero">
+            Sisa bawa pulang, pekan {weekNo}
+          </h1>
           <p className="figure__amount">
             <span className="figure__unit">Rp</span>
             <span className="figure__digits">{formatNumber(kept)}</span>
           </p>
           <p className="figure__note">
-            {tripCount} perjalanan, {formatNumber(Math.round(distance))} km. Bersih Rp {formatNumber(perTrip)} per
-            perjalanan.
+            {tie(`${tripCount} perjalanan, ${formatKm(distance)} km.`)} {tie(`Rp ${formatNumber(perTrip)} bersih per perjalanan.`)}
           </p>
           {stamped ? null : (
             <button type="button" className="stub" onClick={settleWeek} disabled={week.length === 0}>
               <span className="stub__text">Setor dan stempel lunas</span>
               <span className="stub__end" aria-hidden="true">
-                {week.length} hari
+                {week.length}&nbsp;hari
               </span>
             </button>
+          )}
+          {stamped ? (
+            <p className="figure__hint">
+              {tie(`Pekan ${weekNo} sudah lunas, distempel ${formatDay(anchor)}. Mengganti catatan hari mana pun melepas stempel dan perlu disetor lagi.`)}
+            </p>
+          ) : null}
+          {stamped ? null : (
+            <p className="figure__hint">{week.length} hari tercatat. Stempel jatuh setelah disetor; hari yang belum dicatat bisa menyusul sampai {formatDay(end)}.</p>
           )}
         </div>
 
@@ -157,7 +232,7 @@ export default function SlipPage() {
               <dd>{formatNumber(gross)}</dd>
             </div>
             <div className="ledger__row">
-              <dt>Tip penumpang</dt>
+              <dt>Tip</dt>
               <dd>{formatNumber(tips)}</dd>
             </div>
             <div className="ledger__row">
@@ -165,7 +240,7 @@ export default function SlipPage() {
               <dd>&minus;{formatNumber(spend)}</dd>
             </div>
             <div className="ledger__row ledger__row--sum">
-              <dt>Jumlah</dt>
+              <dt>Sisa bawa pulang</dt>
               <dd>{formatNumber(kept)}</dd>
             </div>
           </dl>
@@ -173,12 +248,14 @@ export default function SlipPage() {
           <div className="paraf">
             <p className="paraf__label">Paraf koperasi</p>
             {stamped ? (
-              <p className="stamp" role="img" aria-label={`Lunas, distempel ${formatDay(anchor)}`}>
-                <span className="stamp__word">Lunas</span>
-                <span className="stamp__date">{stampDate(anchor)}</span>
-              </p>
+              <>
+                <p className="stamp" role="img" aria-label={`Lunas, distempel ${formatDay(anchor)}`}>
+                  <span className="stamp__word">Lunas</span>
+                </p>
+                <p className="paraf__when">Distempel {stampDate(anchor)}</p>
+              </>
             ) : (
-              <p className="tag">Belum disetor</p>
+              <p className="paraf__wait">Menunggu stempel</p>
             )}
           </div>
         </div>
@@ -187,7 +264,7 @@ export default function SlipPage() {
       <section className="sheet" aria-labelledby="trips-title">
         <div className="trips">
           <h2 id="trips-title" className="section-title">
-            Perjalanan minggu ini
+            Perjalanan pekan {weekNo}
           </h2>
           {week.length > 0 ? (
             <table className="book">
@@ -199,7 +276,7 @@ export default function SlipPage() {
                     Perjalanan
                   </th>
                   <th scope="col" className="num">
-                    Pendapatan + tip
+                    Masuk
                   </th>
                   <th scope="col" className="num">
                     Biaya
@@ -211,17 +288,18 @@ export default function SlipPage() {
                   entry ? (
                     <tr key={day}>
                       <th scope="row" className="book__date">
+                        <span className="book__dow">{DAY_NAMES[weekday(entry.date)]}</span>
                         {formatDay(entry.date)}
                       </th>
                       <td className="book__route">
                         <span className="nowrap">{entry.from}</span> <span aria-hidden="true">&rarr;</span>
                         <span className="sr"> ke </span> <span className="nowrap">{entry.to}</span>
-                        <span className="book__sub">{formatNumber(entry.distance)} km hari itu</span>
+                        <span className="book__sub">{formatKm(entry.distance)}&nbsp;km hari itu</span>
                       </td>
                       <td className="num" data-label="Perjalanan">
                         {entry.trips}
                       </td>
-                      <td className="num" data-label="Pendapatan + tip">
+                      <td className="num" data-label="Masuk">
                         {formatNumber(entry.earnings + entry.tips)}
                       </td>
                       <td className="num" data-label="Biaya">
@@ -231,6 +309,7 @@ export default function SlipPage() {
                   ) : (
                     <tr key={day} className="book__off">
                       <th scope="row" className="book__date">
+                        <span className="book__dow">{DAY_NAMES[weekday(day)]}</span>
                         {formatDay(day)}
                       </th>
                       <td colSpan={4}>Libur, tidak narik</td>
@@ -241,12 +320,12 @@ export default function SlipPage() {
               <tfoot>
                 <tr>
                   <th scope="row" colSpan={2}>
-                    Jumlah {week.length} hari narik
+                    Total {week.length} hari narik
                   </th>
                   <td className="num" data-label="Perjalanan">
                     {tripCount}
                   </td>
-                  <td className="num" data-label="Pendapatan + tip">
+                  <td className="num" data-label="Masuk">
                     {formatNumber(gross + tips)}
                   </td>
                   <td className="num" data-label="Biaya">
@@ -258,15 +337,20 @@ export default function SlipPage() {
           ) : (
             <p className="empty">
               <span className="tag">Kosong</span>
-              Slip minggu ini masih kosong. Catat hari narik pertama di kolom isian, angkanya langsung masuk ke sini.
+              {tie('Slip pekan ini masih kosong. Catat hari narik pertama di kolom isian, angkanya langsung masuk ke sini.')}
             </p>
           )}
-          <Link className="link-btn" href="/calculator">
-            Hitung dulu sebelum narik
-          </Link>
+          <p className="links">
+            <a className="link" href="#catat">
+              Catat narik hari ini
+            </a>
+            <Link className="link" href="/calculator">
+              Buka halaman Hitung
+            </Link>
+          </p>
         </div>
 
-        <form className="entry" onSubmit={submit} noValidate aria-labelledby="form-title">
+        <form id="catat" className="entry" onSubmit={submit} noValidate aria-labelledby="form-title">
           <h2 id="form-title" className="section-title">
             Catat narik
           </h2>
@@ -274,30 +358,37 @@ export default function SlipPage() {
           <fieldset className="days">
             <legend className="label">Hari narik</legend>
             <div className="days__row">
-              {days.map((day) => (
-                <label key={day} className="day">
-                  <input
-                    type="radio"
-                    name="hari"
-                    className="day__input"
-                    checked={draft.date === day}
-                    onChange={() => pickDay(day)}
-                  />
-                  <span className="day__face">
-                    <span className="day__name">{dayName(day) === 'Minggu' ? 'Ming' : dayName(day).slice(0, 3)}</span>
-                    <span className="day__no">{Number(day.slice(8))}</span>
-                    <span className={week.some((entry) => entry.date === day) ? 'day__mark day__mark--on' : 'day__mark'} aria-hidden="true" />
-                  </span>
-                </label>
-              ))}
+              {days.map((day) => {
+                const future = day > TODAY;
+                return (
+                  <label key={day} className={future ? 'day day--future' : 'day'}>
+                    <input
+                      type="radio"
+                      name="hari"
+                      className="day__input"
+                      checked={draft.date === day}
+                      disabled={future}
+                      onChange={() => pickDay(day)}
+                    />
+                    <span className="day__face">
+                      <span className="day__name">{DAY_SHORT[weekday(day)]}</span>
+                      <span className="day__no">{Number(day.slice(8))}</span>
+                      <span
+                        className={week.some((entry) => entry.date === day) ? 'day__mark day__mark--on' : 'day__mark'}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </label>
+                );
+              })}
             </div>
             <p className="field__hint">
-              {dayName(draft.date)}, {formatDay(draft.date)}
-              {replacing ? ', sudah ada barisnya' : ', belum ada barisnya'}
+              {DAY_NAMES[weekday(draft.date)]}, {formatDay(draft.date)}
+              {replacing ? ', sudah ada catatannya' : ', belum ada catatannya'}. Titik penuh = sudah dicatat.
             </p>
           </fieldset>
 
-          <div className="pair">
+          <div className="pair pair--stack">
             <label className="field" htmlFor="shift-from">
               <span className="label">Dari</span>
               <input
@@ -305,7 +396,10 @@ export default function SlipPage() {
                 className="input"
                 value={draft.from}
                 placeholder="Pasar Minggu"
-                aria-invalid={errors.route ? true : undefined}
+                autoComplete="off"
+                aria-invalid={show('route') ? true : undefined}
+                aria-describedby={show('route') ? 'shift-route-error' : undefined}
+                onBlur={() => touch('route')}
                 onChange={(event) => set('from', event.target.value)}
               />
             </label>
@@ -316,73 +410,138 @@ export default function SlipPage() {
                 className="input"
                 value={draft.to}
                 placeholder="Cawang"
-                aria-invalid={errors.route ? true : undefined}
+                autoComplete="off"
+                aria-invalid={show('route') ? true : undefined}
+                aria-describedby={show('route') ? 'shift-route-error' : undefined}
+                onBlur={() => touch('route')}
                 onChange={(event) => set('to', event.target.value)}
               />
             </label>
           </div>
-          {errors.route ? <p className="error">{errors.route}</p> : null}
+          {show('route') ? (
+            <p className="error" id="shift-route-error">
+              {show('route')}
+            </p>
+          ) : null}
 
           <div className="pair">
-            <label className="field" htmlFor="shift-trips">
-              <span className="label">Perjalanan</span>
-              <input
+            <div className="field">
+              <label className="label" htmlFor="shift-trips">
+                Perjalanan
+              </label>
+              <MoneyInput
                 id="shift-trips"
-                className="input input--num"
-                inputMode="numeric"
-                value={draft.trips === 0 ? '' : String(draft.trips)}
-                placeholder="0"
-                aria-invalid={errors.trips ? true : undefined}
-                onChange={(event) => set('trips', Number(event.target.value.replace(/[^0-9]/g, '')) || 0)}
+                unit="kali"
+                unitAfter
+                value={draft.trips}
+                max={LIMIT.trips}
+                maxMessage={problems.trips}
+                required="Isi minimal 1 perjalanan."
+                onChange={(value) => set('trips', value)}
               />
-            </label>
-            <label className="field" htmlFor="shift-km">
-              <span className="label">Jarak total, km</span>
-              <input
-                id="shift-km"
-                className="input input--num"
-                inputMode="decimal"
-                value={draft.distance}
-                placeholder="0"
-                onChange={(event) => set('distance', event.target.value.replace(/[^0-9.,]/g, ''))}
-              />
-            </label>
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="shift-km">
+                Jarak total
+              </label>
+              <span className="field__control">
+                <input
+                  id="shift-km"
+                  className="input input--num"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={draft.distance}
+                  placeholder="0"
+                  aria-invalid={show('km') ? true : undefined}
+                  aria-describedby={show('km') ? 'shift-km-error' : undefined}
+                  onFocus={(event) => event.currentTarget.select()}
+                  onBlur={() => touch('km')}
+                  onChange={(event) => set('distance', event.target.value.replace(/[^0-9.,-]/g, ''))}
+                />
+                <span className="field__unit field__unit--after">km</span>
+              </span>
+              {show('km') ? (
+                <span className="error" id="shift-km-error">
+                  {show('km')}
+                </span>
+              ) : null}
+            </div>
           </div>
-          {errors.trips ? <p className="error">{errors.trips}</p> : null}
 
-          <label className="field" htmlFor="shift-earn">
-            <span className="label">Pendapatan</span>
+          <div className="field">
+            <label className="label" htmlFor="shift-earn">
+              Pendapatan
+            </label>
             <MoneyInput
               id="shift-earn"
               value={draft.earnings}
+              max={LIMIT.earnings}
+              maxMessage={problems.earnings}
+              required="Isi pendapatan hari ini."
               onChange={(value) => set('earnings', value)}
-              invalid={Boolean(errors.earnings)}
             />
-            {errors.earnings ? <span className="error">{errors.earnings}</span> : null}
-          </label>
+          </div>
           <div className="pair">
-            <label className="field" htmlFor="shift-tips">
-              <span className="label">Tip</span>
-              <MoneyInput id="shift-tips" value={draft.tips} onChange={(value) => set('tips', value)} />
-            </label>
-            <label className="field" htmlFor="shift-spend">
-              <span className="label">Bensin dan sewa</span>
-              <MoneyInput id="shift-spend" value={draft.expenses} onChange={(value) => set('expenses', value)} />
-            </label>
+            <div className="field">
+              <label className="label" htmlFor="shift-tips">
+                Tip
+              </label>
+              <MoneyInput
+                id="shift-tips"
+                value={draft.tips}
+                max={LIMIT.tips}
+                maxMessage={problems.tips}
+                zeroFilled
+                onChange={(value) => set('tips', value)}
+              />
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="shift-spend">
+                Bensin dan sewa
+              </label>
+              <MoneyInput
+                id="shift-spend"
+                value={draft.expenses}
+                max={LIMIT.expenses}
+                maxMessage={problems.expenses}
+                zeroFilled
+                onChange={(value) => set('expenses', value)}
+              />
+            </div>
           </div>
 
-          {replacing ? (
+          {changed ? (
             <p className="warn">
               {stamped
-                ? `Baris ${formatDay(draft.date)} sudah ada dan minggu ini sudah distempel. Kalau diganti, stempel lunas dilepas dan perlu disetor lagi.`
-                : `Baris ${formatDay(draft.date)} sudah ada. Isian di atas sudah diisi dari baris itu, mengirim akan menggantinya.`}
+                ? tie(`Catatan ${shortDay(draft.date)} akan diganti. Pekan ini sudah distempel: stempel lunas dilepas dan perlu disetor lagi.`)
+                : tie(`Catatan ${shortDay(draft.date)} akan diganti dengan isian di atas.`)}
             </p>
           ) : null}
-          <button className="press" type="submit">
-            {replacing ? `Ganti baris ${formatDay(draft.date)}` : 'Masukkan ke slip'}
-          </button>
-          <p className={saved ? 'status status--ok' : 'status'} role="status">
-            {saved}
+
+          {confirming ? (
+            <div className="confirm" role="alertdialog" aria-label="Konfirmasi perbarui catatan">
+              <p className="confirm__text">{tie(`Ganti catatan ${shortDay(draft.date)}? Angka lama hilang.`)}</p>
+              <div className="confirm__row">
+                <button type="button" className="press press--danger" onClick={save}>
+                  Ya, ganti
+                </button>
+                <button type="button" className="press press--quiet" onClick={() => setConfirming(false)}>
+                  Batal
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              className={replacing ? 'press press--danger' : 'press'}
+              type="submit"
+              disabled={!canSave}
+              aria-describedby="shift-reason"
+            >
+              {replacing ? `Perbarui catatan ${shortDay(draft.date)}` : 'Masukkan ke slip'}
+            </button>
+          )}
+          <p className={saved ? 'status status--ok' : 'status'} id="shift-reason" role="status">
+            {saved || (canSave ? '' : `Belum bisa disimpan. ${reason}`)}
           </p>
         </form>
       </section>

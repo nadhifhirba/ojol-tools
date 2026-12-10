@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 const SHEETS = [
   { href: '/', label: 'Slip' },
   { href: '/calculator', label: 'Hitung' },
-  { href: '/routes', label: 'Rute' },
+  { href: '/routes', label: 'Titik' },
   { href: '/community', label: 'Catatan' },
 ];
 

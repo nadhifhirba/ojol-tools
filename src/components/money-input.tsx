@@ -1,33 +1,75 @@
 'use client';
 
-import { formatNumber, parseDigits } from '@/lib/format';
+import { useState } from 'react';
+import { formatNumber } from '@/lib/format';
 
 type Props = {
   value: number;
   onChange: (value: number) => void;
-  id?: string;
-  label?: string;
+  id: string;
   unit?: string;
-  invalid?: boolean;
-  describedBy?: string;
+  unitAfter?: boolean;
+  max?: number;
+  maxMessage?: string;
+  required?: string;
+  zeroFilled?: boolean;
+  touchedError?: boolean;
 };
 
-export function MoneyInput({ value, onChange, id, unit = 'Rp', invalid, describedBy }: Props) {
+export function MoneyInput({
+  value,
+  onChange,
+  id,
+  unit = 'Rp',
+  unitAfter = false,
+  max,
+  maxMessage,
+  required,
+  zeroFilled = false,
+  touchedError = false,
+}: Props) {
+  const [negative, setNegative] = useState(false);
+  const [touched, setTouched] = useState(false);
+
+  let message = '';
+  if (negative) message = 'Tidak boleh minus. Isi angka saja.';
+  else if (max !== undefined && value > max) message = maxMessage ?? 'Angkanya terlalu besar.';
+  else if (required && value < 1 && (touched || touchedError)) message = required;
+
+  const shown = value === 0 ? (zeroFilled ? '0' : '') : formatNumber(value);
+  const unitNode = <span className={unitAfter ? 'field__unit field__unit--after' : 'field__unit'}>{unit}</span>;
+  const errorId = `${id}-error`;
+
   return (
-    <span className="field__control">
-      <span className="field__unit">{unit}</span>
-      <input
-        id={id}
-        className="input input--num"
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        value={value === 0 ? '' : formatNumber(value)}
-        placeholder="0"
-        aria-invalid={invalid || undefined}
-        aria-describedby={describedBy}
-        onChange={(event) => onChange(parseDigits(event.target.value))}
-      />
-    </span>
+    <>
+      <span className="field__control">
+        {unitAfter ? null : unitNode}
+        <input
+          id={id}
+          className="input input--num"
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={shown}
+          placeholder="0"
+          aria-invalid={message ? true : undefined}
+          aria-describedby={message ? errorId : undefined}
+          onFocus={(event) => event.currentTarget.select()}
+          onBlur={() => setTouched(true)}
+          onChange={(event) => {
+            const raw = event.target.value;
+            setNegative(/[-\u2212]/.test(raw));
+            const digits = raw.replace(/[^0-9]/g, '');
+            onChange(digits ? Number(digits) : 0);
+          }}
+        />
+        {unitAfter ? unitNode : null}
+      </span>
+      {message ? (
+        <span className="error" id={errorId}>
+          {message}
+        </span>
+      ) : null}
+    </>
   );
 }
