@@ -120,15 +120,17 @@ export default function SlipPage() {
   const problems = {
     route: !draft.from.trim() || !draft.to.trim() ? 'Isi titik jemput dan tujuan utama.' : '',
     trips:
-      draft.trips < 1
-        ? 'Isi minimal 1 perjalanan.'
-        : draft.trips > LIMIT.trips
-          ? `Terlalu banyak: maksimal ${LIMIT.trips} perjalanan per hari.`
-          : '',
+      draft.trips < 0
+        ? 'Perjalanan tidak boleh minus.'
+        : draft.trips < 1
+          ? 'Isi minimal 1 perjalanan.'
+          : draft.trips > LIMIT.trips
+            ? `Terlalu banyak: maksimal ${LIMIT.trips} perjalanan per hari.`
+            : '',
     km: kmProblem(draft.distance),
-    earnings: draft.earnings < 1 ? 'Isi pendapatan hari ini.' : draft.earnings > LIMIT.earnings ? 'Terlalu besar untuk satu hari.' : '',
-    tips: draft.tips > LIMIT.tips ? 'Terlalu besar untuk satu hari.' : '',
-    expenses: draft.expenses > LIMIT.expenses ? 'Terlalu besar untuk satu hari.' : '',
+    earnings: draft.earnings < 0 ? 'Pendapatan tidak boleh minus.' : draft.earnings < 1 ? 'Isi pendapatan hari ini.' : draft.earnings > LIMIT.earnings ? 'Terlalu besar untuk satu hari.' : '',
+    tips: draft.tips < 0 ? 'Tip tidak boleh minus.' : draft.tips > LIMIT.tips ? 'Terlalu besar untuk satu hari.' : '',
+    expenses: draft.expenses < 0 ? 'Bensin dan sewa tidak boleh minus.' : draft.expenses > LIMIT.expenses ? 'Terlalu besar untuk satu hari.' : '',
   };
   const blocker = [problems.trips, problems.route, problems.km, problems.earnings, problems.tips, problems.expenses].find(Boolean) ?? '';
   const reason = blocker || (replacing && !dirty ? 'Belum ada yang diubah dari catatan tersimpan.' : '');

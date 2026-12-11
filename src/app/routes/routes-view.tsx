@@ -35,6 +35,14 @@ function place(from: number, to: number): CSSProperties {
   };
 }
 
+const wibClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+function wibHour(date: Date) {
+  const parts = wibClock.formatToParts(date);
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+  return get('hour') + get('minute') / 60;
+}
+
 function clock(hour: number) {
   const whole = Math.floor(hour);
   const minutes = Math.round((hour - whole) * 60);
@@ -47,8 +55,7 @@ export function RoutesView() {
 
   useEffect(() => {
     const read = () => {
-      const date = new Date();
-      setNow(date.getHours() + date.getMinutes() / 60);
+      setNow(wibHour(new Date()));
     };
     read();
     const timer = window.setInterval(read, 60000);
@@ -74,7 +81,7 @@ export function RoutesView() {
             </span>
             <span className="legend__item">
               <span className="legend__now" aria-hidden="true" />
-              {inRange ? `Sekarang, pukul ${clock(now as number)}` : 'Sekarang (di luar jam 05.00 sampai 24.00)'}
+              {inRange ? `Sekarang, pukul ${clock(now as number)} WIB` : 'Sekarang (di luar jam 05.00 sampai 24.00)'}
             </span>
           </p>
           <div className="clock__ruler" aria-hidden="true">
@@ -142,7 +149,8 @@ export function RoutesView() {
               <li key={tip.id}>
                 <span className="lines__no">{tip.author}</span>
                 <p>
-                  {tie(tip.content)} <span className="lines__meta">{tip.location}</span>
+                  {tie(tip.content)}
+                  <span className="lines__meta">Titik: {tip.location}</span>
                 </p>
               </li>
             ))}

@@ -33,7 +33,6 @@
   --space-24: 96px;
 
   --gutter: var(--space-12);
-  --tabs: 96px;
 
   --t-label: 1rem;
   --t-mid: 1.25rem;
@@ -128,11 +127,11 @@ a {
   outline-offset: 2px;
 }
 
-/* the pad: one slip plus the sheets underneath, peeking out on the right */
+/* the pad: one slip, with the other sheets as tabs along the top edge */
 
 .pad {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--tabs);
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
 }
 
@@ -1048,9 +1047,10 @@ h1.label--hero {
 }
 
 .lines__meta {
+  display: block;
+  margin-top: var(--space-1);
   color: var(--label);
   font-size: var(--t-label);
-  white-space: nowrap;
 }
 
 .prose {
@@ -1292,19 +1292,19 @@ h1.label--hero {
   color: var(--ink);
 }
 
-/* tab rail on the right edge */
+/* tab bar along the top edge */
 
 .rail {
-  display: grid;
+  order: -1;
+  display: flex;
+  justify-content: flex-end;
+  padding-inline: var(--gutter);
   background: var(--violet);
+  border-bottom: 2px solid var(--ink);
 }
 
 .tabs {
-  display: grid;
-  position: sticky;
-  top: 0;
-  grid-template-rows: repeat(4, minmax(0, 1fr));
-  height: 100dvh;
+  display: flex;
 }
 
 .tab {
@@ -1312,8 +1312,9 @@ h1.label--hero {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  border-top: 2px solid var(--pink);
+  min-height: 48px;
+  padding: 0 var(--space-6);
+  border-left: 2px solid var(--pink);
   color: var(--on-dark);
   text-decoration: none;
   font-family: var(--font-text);
@@ -1324,8 +1325,8 @@ h1.label--hero {
     transform 120ms ease;
 }
 
-.tab:first-child {
-  border-top: 0;
+.tab:last-child {
+  border-right: 2px solid var(--pink);
 }
 
 .tab:hover {
@@ -1338,13 +1339,13 @@ h1.label--hero {
 }
 
 .tab:active {
-  transform: translateX(3px);
+  transform: translateY(2px);
 }
 
 .tab[aria-current='page'] {
   background: var(--pink);
   color: var(--violet);
-  box-shadow: inset 8px 0 0 var(--violet-press);
+  box-shadow: inset 0 -6px 0 var(--violet-press);
   text-decoration: underline;
   text-decoration-thickness: 3px;
   text-underline-offset: 6px;
@@ -1400,15 +1401,6 @@ h1.label--hero {
     --t-step: 1.5rem;
     --t-body: 1rem;
     --t-giant: 15vw;
-  }
-
-  .pad {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .rail {
-    order: -1;
   }
 
   .sheet,
@@ -1490,6 +1482,15 @@ h1.label--hero {
 
   .entry--sticky {
     position: static;
+    order: -1;
+  }
+
+  .sheet > .entry--sticky {
+    margin-top: var(--space-6);
+  }
+
+  .jump .link {
+    display: none;
   }
 
   .book thead {
@@ -1596,14 +1597,12 @@ h1.label--hero {
   }
 
   .rail {
-    border-bottom: 2px solid var(--ink);
+    display: block;
+    padding-inline: 0;
   }
 
   .tabs {
-    position: static;
-    height: auto;
-    min-height: 0;
-    grid-template-rows: none;
+    display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
@@ -1619,12 +1618,8 @@ h1.label--hero {
     border-left: 0;
   }
 
-  .tab[aria-current='page'] {
-    box-shadow: inset 0 -6px 0 var(--violet-press);
-  }
-
-  .tab:active {
-    transform: translateY(2px);
+  .tab:last-child {
+    border-right: 0;
   }
 
   .sheet > .strip {

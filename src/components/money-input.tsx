@@ -28,15 +28,16 @@ export function MoneyInput({
   zeroFilled = false,
   touchedError = false,
 }: Props) {
-  const [negative, setNegative] = useState(false);
+  const [typed, setTyped] = useState('');
   const [touched, setTouched] = useState(false);
+  const negative = value < 0;
 
   let message = '';
   if (negative) message = 'Tidak boleh minus. Isi angka saja.';
   else if (max !== undefined && value > max) message = maxMessage ?? 'Angkanya terlalu besar.';
   else if (required && value < 1 && (touched || touchedError)) message = required;
 
-  const shown = value === 0 ? (zeroFilled ? '0' : '') : formatNumber(value);
+  const shown = negative ? typed : value === 0 ? (zeroFilled ? '0' : '') : formatNumber(value);
   const unitNode = <span className={unitAfter ? 'field__unit field__unit--after' : 'field__unit'}>{unit}</span>;
   const errorId = `${id}-error`;
 
@@ -58,8 +59,12 @@ export function MoneyInput({
           onBlur={() => setTouched(true)}
           onChange={(event) => {
             const raw = event.target.value;
-            setNegative(/[-\u2212]/.test(raw));
             const digits = raw.replace(/[^0-9]/g, '');
+            if (/[-\u2212]/.test(raw)) {
+              setTyped(raw);
+              onChange(-(Number(digits) || 1));
+              return;
+            }
             onChange(digits ? Number(digits) : 0);
           }}
         />

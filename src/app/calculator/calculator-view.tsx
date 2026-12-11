@@ -20,19 +20,16 @@ export function CalculatorView() {
   const [inputs, setInputs] = useState<Inputs>(START);
 
   const problem =
-    inputs.trips < 1
-      ? 'Isi jumlah perjalanan, minimal 1.'
-      : inputs.trips > MAX.trips
-        ? `Jumlah perjalanan terlalu besar, maksimal ${MAX.trips} per hari.`
-        : inputs.avg < 1
-          ? 'Isi rata-rata per perjalanan.'
-          : inputs.avg > MAX.avg
-            ? 'Rata-rata per perjalanan terlalu besar.'
-            : inputs.fuel > MAX.fuel
-              ? 'Bensin terlalu besar untuk satu hari.'
-              : inputs.rental > MAX.rental
-                ? 'Sewa terlalu besar untuk satu hari.'
-                : '';
+    [
+      inputs.trips < 1 && 'Isi jumlah perjalanan, minimal 1.',
+      inputs.trips > MAX.trips && `Jumlah perjalanan terlalu besar, maksimal ${MAX.trips} per hari.`,
+      inputs.avg < 1 && 'Isi rata-rata per perjalanan.',
+      inputs.avg > MAX.avg && 'Rata-rata per perjalanan terlalu besar.',
+      inputs.fuel < 0 && 'Bensin tidak boleh minus.',
+      inputs.fuel > MAX.fuel && 'Bensin terlalu besar untuk satu hari.',
+      inputs.rental < 0 && 'Sewa tidak boleh minus.',
+      inputs.rental > MAX.rental && 'Sewa terlalu besar untuk satu hari.',
+    ].find(Boolean) || '';
   const result = problem ? null : compute(inputs);
   const negative = result ? result.net < 0 : false;
   const rentalOver = Boolean(result) && inputs.rental > (result?.gross ?? 0);
@@ -70,6 +67,7 @@ export function CalculatorView() {
               max={MAX.trips}
               maxMessage={`Terlalu banyak: maksimal ${MAX.trips} per hari.`}
               required="Isi jumlah perjalanan, minimal 1."
+              touchedError
               onChange={(value) => update({ trips: value })}
             />
           </div>
@@ -83,6 +81,7 @@ export function CalculatorView() {
               max={MAX.avg}
               maxMessage="Terlalu besar untuk satu perjalanan."
               required="Isi rata-rata per perjalanan."
+              touchedError
               onChange={(value) => update({ avg: value })}
             />
           </div>
@@ -114,9 +113,7 @@ export function CalculatorView() {
             {rentalOver ? <span className="error">Sewa lebih besar dari pendapatan kotor, sisa jadi minus.</span> : null}
           </div>
           {problem ? (
-            <p className="error" id="calc-error" role="alert">
-              {problem}
-            </p>
+            <p className="status">Hitungan menunggu isian yang ditandai merah.</p>
           ) : (
             <p className="status">{tie('Angka awal: narik motor sore di Jakarta Selatan. Ganti sesuai ongkos di daerahmu.')}</p>
           )}
