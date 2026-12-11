@@ -8,8 +8,7 @@ import { useOjolStore } from '@/lib/store';
 const ROLES = ['Ojol motor', 'Driver mobil'];
 
 export function CommunityView() {
-  const { communityTips, waitingSpots, addCommunityTip, agreeTip } = useOjolStore();
-  const [agreed, setAgreed] = useState<string[]>([]);
+  const { communityTips, waitingSpots, addCommunityTip, agreeTip, agreedTips: agreed } = useOjolStore();
   const [author, setAuthor] = useState('');
   const [role, setRole] = useState(ROLES[0]);
   const [location, setLocation] = useState('');
@@ -43,7 +42,7 @@ export function CommunityView() {
       content: content.trim(),
     });
 
-    setSaved(`Catatan dari ${author.trim()} sudah masuk buku, paling atas.`);
+    setSaved(`Catatan dari ${author.trim()} sudah masuk buku, paling atas. Hanya tersimpan di HP ini.`);
     setAuthor('');
     setRole(ROLES[0]);
     setLocation('');
@@ -53,7 +52,7 @@ export function CommunityView() {
 
   return (
     <>
-      <SlipHead title="Buku catatan driver" note="Tersimpan di HP ini" />
+      <SlipHead title="Buku catatan driver" note="Contoh bawaan dan catatanmu" />
 
       <section className="sheet sheet--top">
         <div className="notes">
@@ -64,6 +63,14 @@ export function CommunityView() {
             </a>
             <span className="jump__note">Terbaru di atas. Urutan waktu, bukan peringkat.</span>
           </p>
+          <div className="notes__key">
+            <p>
+              <strong>Catatan bertanda Contoh</strong>: {tie('bawaan aplikasi beserta angka setujunya, sama di setiap HP.')}
+            </p>
+            <p>
+              <strong>Catatanmu dan tanda setujumu</strong>: {tie('hanya tersimpan di HP ini. Belum ada yang terkirim ke driver lain.')}
+            </p>
+          </div>
           {communityTips.length > 0 ? (
             <ol className="notes__list">
               {communityTips.map((tip) => (
@@ -73,18 +80,15 @@ export function CommunityView() {
                     <p className="note__text">{tie(tip.content)}</p>
                     <p className="note__meta">
                       <strong>{tip.author}</strong>, {tip.role.toLowerCase()} di {tip.location}
+                      <span className={tip.mine ? 'note__whose note__whose--mine' : 'note__whose'}>{tip.mine ? 'Catatanmu, di HP ini' : 'Contoh'}</span>
                     </p>
                     <button
                       type="button"
                       className="agree"
                       aria-pressed={agreed.includes(tip.id)}
-                      onClick={() => {
-                        if (agreed.includes(tip.id)) return;
-                        agreeTip(tip.id);
-                        setAgreed((current) => [...current, tip.id]);
-                      }}
+                      onClick={() => agreeTip(tip.id)}
                     >
-                      {agreed.includes(tip.id) ? 'Sudah setuju' : 'Setuju'}
+                      {agreed.includes(tip.id) ? 'Kamu setuju' : 'Setuju'}
                       <span className="agree__n">{tip.likes}</span>
                     </button>
                   </div>
@@ -194,7 +198,7 @@ export function CommunityView() {
             Masukkan ke buku
           </button>
           <p className={saved ? 'status status--ok' : 'status'} id="note-reason" role="status">
-            {saved || (reason ? `Belum bisa disimpan. ${reason}` : tie('Buku ini hanya tersimpan di HP ini, tidak dibagikan ke driver lain.'))}
+            {saved || (reason ? `Belum bisa disimpan. ${reason}` : tie('Catatanmu hanya tersimpan di HP ini, tidak dibagikan ke driver lain.'))}
           </p>
         </form>
       </section>

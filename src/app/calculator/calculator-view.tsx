@@ -1,23 +1,47 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { MoneyInput } from '@/components/money-input';
 import { SlipHead } from '@/components/slip-head';
-import { formatNumber, tie } from '@/lib/format';
+import { formatDay, formatNumber, tie, weekBounds } from '@/lib/format';
+import { useOjolStore } from '@/lib/store';
+import { useToday } from '@/lib/today';
 
-type Inputs = { trips: number; avg: number; fuel: number; rental: number };
+type Inputs = { trips: number; avg: number; tips: number; fuel: number; rental: number };
 
-const START: Inputs = { trips: 12, avg: 21000, fuel: 38000, rental: 0 };
-const MAX = { trips: 60, avg: 400000, fuel: 500000, rental: 1000000 };
+const START: Inputs = { trips: 12, avg: 21000, tips: 0, fuel: 38000, rental: 0 };
+const MAX = { trips: 60, avg: 400000, tips: 1000000, fuel: 500000, rental: 1000000 };
+const DAY_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
-function compute({ trips, avg, fuel, rental }: Inputs) {
+function compute({ trips, avg, tips, fuel, rental }: Inputs) {
   const gross = trips * avg;
-  const net = gross - fuel - rental;
-  return { gross, fuel, rental, net, perTrip: trips > 0 ? Math.round(net / trips) : 0 };
+  const net = gross + tips - fuel - rental;
+  return { gross, tips, fuel, rental, net, perTrip: trips > 0 ? Math.round(net / trips) : 0 };
+}
+
+function addDays(iso: string, count: number) {
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + count);
+  return date.toISOString().slice(0, 10);
+}
+
+function weekday(iso: string) {
+  return new Date(`${iso}T00:00:00Z`).getUTCDay();
 }
 
 export function CalculatorView() {
   const [inputs, setInputs] = useState<Inputs>(START);
+  const router = useRouter();
+  const today = useToday();
+  const entries = useOjolStore((state) => state.earningsEntries);
+  const setPrefill = useOjolStore((state) => state.setPrefill);
+  const [picked, setPicked] = useState('');
+  const day = picked || today;
+  const { start } = weekBounds(today);
+  const days = Array.from({ length: 7 }, (_, index) => addDays(start, index));
+  const recorded = entries.find((entry) => entry.date === day);
 
   const problem =
     [
@@ -25,6 +49,8 @@ export function CalculatorView() {
       inputs.trips > MAX.trips && `Jumlah perjalanan terlalu besar, maksimal ${MAX.trips} per hari.`,
       inputs.avg < 1 && 'Isi rata-rata per perjalanan.',
       inputs.avg > MAX.avg && 'Rata-rata per perjalanan terlalu besar.',
+      inputs.tips < 0 && 'Tip tidak boleh minus.',
+      inputs.tips > MAX.tips && 'Tip terlalu besar untuk satu hari.',
       inputs.fuel < 0 && 'Bensin tidak boleh minus.',
       inputs.fuel > MAX.fuel && 'Bensin terlalu besar untuk satu hari.',
       inputs.rental < 0 && 'Sewa tidak boleh minus.',
@@ -35,6 +61,12 @@ export function CalculatorView() {
   const rentalOver = Boolean(result) && inputs.rental > (result?.gross ?? 0);
 
   const update = (patch: Partial<Inputs>) => setInputs((current) => ({ ...current, ...patch }));
+
+  function sendToSlip() {
+    if (!result) return;
+    setPrefill({ date: day, trips: inputs.trips, earnings: result.gross, tips: inputs.tips, expenses: inputs.fuel + inputs.rental });
+    router.push('/#catat');
+  }
 
   return (
     <>
@@ -136,6 +168,10 @@ export function CalculatorView() {
                   <dd>{formatNumber(result.gross)}</dd>
                 </div>
                 <div className="ledger__row">
+                  <dt>Tip</dt>
+                  <dd>{formatNumber(result.tips)}</dd>
+                </div>
+                <div className="ledger__row">
                   <dt>Bensin</dt>
                   <dd>&minus;{formatNumber(result.fuel)}</dd>
                 </div>
@@ -164,6 +200,55 @@ export function CalculatorView() {
           ) : (
             <p className="empty">{tie('Belum bisa dihitung. Perbaiki isian yang bertanda merah, hasilnya muncul di sini.')}</p>
           )}
+        </div>
+
+        <div className="calc-save" aria-labelledby="save-title">
+          <h2 id="save-title" className="section-title">
+            Simpan ke slip
+          </h2>
+          <div className="field">
+            <label className="label" htmlFor="calc-tips">
+              Tip dari penumpang
+            </label>
+            <MoneyInput
+              id="calc-tips"
+              value={inputs.tips}
+              max={MAX.tips}
+              maxMessage="Terlalu besar untuk satu hari."
+              zeroFilled
+              onChange={(value) => update({ tips: value })}
+            />
+          </div>
+          <fieldset className="days">
+            <legend className="label">Masuk ke hari</legend>
+            <div className="days__row">
+              {days.map((item) => {
+                const future = item > today;
+                return (
+                  <label key={item} className={future ? 'day day--future' : 'day'}>
+                    <input type="radio" name="hari-hitung" className="day__input" checked={day === item} disabled={future} onChange={() => setPicked(item)} />
+                    <span className="day__face">
+                      <span className="day__name">{DAY_SHORT[weekday(item)]}</span>
+                      <span className="day__no">{Number(item.slice(8))}</span>
+                      <span className={entries.some((entry) => entry.date === item) ? 'day__mark day__mark--on' : 'day__mark'} aria-hidden="true" />
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            <p className="field__hint">
+              {DAY_NAMES[weekday(day)]}, {formatDay(day)}
+              {recorded ? ', sudah ada catatannya. Angka lama diganti setelah kamu konfirmasi di slip.' : ', belum ada catatannya.'}
+            </p>
+          </fieldset>
+          <button type="button" className="press" disabled={!result} onClick={sendToSlip} aria-describedby="save-why">
+            Simpan ke slip
+          </button>
+          <p className="status" id="save-why">
+            {result
+              ? tie(`Perjalanan, pendapatan Rp ${formatNumber(result.gross)}, tip, bensin dan sewa masuk ke isian slip. Rute dan jarak dilengkapi di sana.`)
+              : 'Belum bisa disimpan. Perbaiki isian yang ditandai merah.'}
+          </p>
         </div>
       </section>
     </>

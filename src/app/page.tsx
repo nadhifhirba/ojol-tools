@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { MoneyInput } from '@/components/money-input';
 import { SlipHead } from '@/components/slip-head';
 import { formatDay, formatKm, formatNumber, formatPeriod, isoWeekNumber, tie, weekBounds } from '@/lib/format';
-import { TODAY, useOjolStore, type EarningsEntry } from '@/lib/store';
+import { useOjolStore, type EarningsEntry } from '@/lib/store';
+import { useToday } from '@/lib/today';
 
 type Draft = {
   date: string;
@@ -18,7 +19,8 @@ type Draft = {
   expenses: number;
 };
 
-const LIMIT = { trips: 80, km: 400, earnings: 3000000, tips: 1000000, expenses: 2000000 };
+const LIMIT = { trips: 80, km: 400, earnings: 3000000, tips: 1000000, expenses: 2000000, target: 50000000 };
+const UNDO_SECONDS = 8;
 
 const blank = (date: string): Draft => ({ date, from: '', to: '', trips: 0, distance: '', earnings: 0, tips: 0, expenses: 0 });
 
@@ -87,10 +89,18 @@ function kmProblem(text: string) {
 export default function SlipPage() {
   const entries = useOjolStore((state) => state.earningsEntries);
   const settled = useOjolStore((state) => state.settled);
+  const settledOn = useOjolStore((state) => state.settledOn);
+  const settledWeek = useOjolStore((state) => state.settledWeek);
   const settleWeek = useOjolStore((state) => state.settleWeek);
+  const unsettleWeek = useOjolStore((state) => state.unsettleWeek);
   const addEarningEntry = useOjolStore((state) => state.addEarningEntry);
+  const target = useOjolStore((state) => state.target);
+  const setTarget = useOjolStore((state) => state.setTarget);
+  const prefill = useOjolStore((state) => state.prefill);
+  const setPrefill = useOjolStore((state) => state.setPrefill);
+  const today = useToday();
 
-  const anchor = entries[0]?.date ?? TODAY;
+  const anchor = today;
   const { start, end } = weekBounds(anchor);
   const week = entries.filter((entry) => entry.date >= start && entry.date <= end);
   const weekNo = isoWeekNumber(anchor);
@@ -105,13 +115,55 @@ export default function SlipPage() {
   const distance = week.reduce((sum, entry) => sum + entry.distance, 0);
   const kept = gross + tips - spend;
   const perTrip = tripCount > 0 ? Math.round(kept / tripCount) : 0;
-  const stamped = settled && week.length > 0;
+  const stamped = settled && settledWeek === start && week.length > 0;
 
-  const firstOpen = days.find((day) => day <= TODAY && !week.some((entry) => entry.date === day));
-  const [draft, setDraft] = useState<Draft>(() => (firstOpen ? blank(firstOpen) : entries[0] ? fromEntry(entries[0]) : blank(anchor)));
+  const firstOpen = days.find((day) => day <= today && !week.some((entry) => entry.date === day));
+  const defaultDraft = (): Draft => {
+    if (firstOpen) return blank(firstOpen);
+    const current = entries.find((entry) => entry.date === today) ?? week[0];
+    return current ? fromEntry(current) : blank(today);
+  };
+  const [draft, setDraft] = useState<Draft>(defaultDraft);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [confirming, setConfirming] = useState(false);
   const [saved, setSaved] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [undoLeft, setUndoLeft] = useState(0);
+  const [goalOpen, setGoalOpen] = useState(false);
+  const [goalDraft, setGoalDraft] = useState(0);
+  const handled = useRef(false);
+  const entriesKey = entries.map((entry) => entry.date).join(',');
+
+  useEffect(() => {
+    if (handled.current) return;
+    setDraft(defaultDraft());
+  }, [today, entriesKey]);
+
+  useEffect(() => {
+    if (!prefill) return;
+    handled.current = true;
+    const found = entries.find((entry) => entry.date === prefill.date);
+    const base = found ? fromEntry(found) : blank(prefill.date);
+    setDraft({ ...base, trips: prefill.trips, earnings: prefill.earnings, tips: prefill.tips, expenses: prefill.expenses });
+    setTouched({});
+    setConfirming(false);
+    setSaved(
+      found
+        ? `Angka dari halaman Hitung sudah masuk isian ${shortDay(prefill.date)}. Periksa, lalu perbarui catatannya.`
+        : `Angka dari halaman Hitung sudah masuk isian ${shortDay(prefill.date)}. Lengkapi rute dan jarak, lalu masukkan ke slip.`,
+    );
+    setPrefill(null);
+    window.setTimeout(() => {
+      document.getElementById('catat')?.scrollIntoView({ block: 'start' });
+      document.getElementById(found ? 'shift-earn' : 'shift-from')?.focus({ preventScroll: true });
+    }, 50);
+  }, [prefill, entries, setPrefill]);
+
+  useEffect(() => {
+    if (undoLeft <= 0) return;
+    const timer = window.setTimeout(() => setUndoLeft((left) => left - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [undoLeft]);
 
   const existing = entries.find((entry) => entry.date === draft.date);
   const replacing = Boolean(existing);
@@ -139,12 +191,14 @@ export default function SlipPage() {
   const touch = (key: string) => setTouched((current) => ({ ...current, [key]: true }));
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
+    handled.current = true;
     setDraft((current) => ({ ...current, [key]: value }));
     setSaved('');
     setConfirming(false);
   };
 
   function pickDay(date: string) {
+    handled.current = true;
     const found = entries.find((entry) => entry.date === date);
     setDraft(found ? fromEntry(found) : blank(date));
     setTouched({});
@@ -169,7 +223,7 @@ export default function SlipPage() {
         ? `Catatan ${shortDay(draft.date)} diperbarui.${stamped ? ' Stempel dilepas, setor lagi kalau sudah pas.' : ''}`
         : `Catatan ${shortDay(draft.date)} sudah masuk slip. Setor dan stempel setelah semua hari tercatat.`,
     );
-    const following = days.find((day) => day !== draft.date && day <= TODAY && !week.some((entry) => entry.date === day));
+    const following = days.find((day) => day !== draft.date && day <= today && !week.some((entry) => entry.date === day));
     setDraft(following ? blank(following) : { ...draft });
     setTouched({});
     setConfirming(false);
@@ -185,8 +239,41 @@ export default function SlipPage() {
     save();
   }
 
+  function confirmSettle() {
+    settleWeek(start, today);
+    setAsking(false);
+    setUndoLeft(UNDO_SECONDS);
+  }
+
+  function undoSettle() {
+    unsettleWeek();
+    setUndoLeft(0);
+  }
+
   const period = formatPeriod(start, end);
   const changed = existing && dirty;
+
+  const openDays = days.filter((day) => day >= today && !week.some((entry) => entry.date === day)).length;
+  const short = target - kept;
+  const tripsPerDay = week.length > 0 ? tripCount / week.length : 0;
+  const tripsNeeded = perTrip > 0 ? Math.ceil(short / perTrip) : 0;
+  const goalShare = target > 0 ? Math.max(0, Math.min(1, kept / target)) : 0;
+  const goalProblem = goalDraft < 1 ? 'Isi target bawa pulang pekan ini.' : goalDraft > LIMIT.target ? 'Terlalu besar untuk satu pekan.' : '';
+
+  function goalLine() {
+    if (short <= 0) return `Target tercapai, lebih Rp ${formatNumber(-short)}. Sisa hari boleh dipakai istirahat.`;
+    if (openDays === 0) return `Pekan ${weekNo} sudah habis dan masih kurang Rp ${formatNumber(short)}. Target berikutnya bisa dimulai Senin.`;
+    if (perTrip <= 0) return `Kurang Rp ${formatNumber(short)} sampai ${DAY_NAMES[weekday(end)]}, ${formatDay(end)}. Catat satu hari narik supaya hitungan perjalanan muncul.`;
+    const perDay = Math.ceil(tripsNeeded / openDays);
+    const usual = tripsPerDay > 0 ? Math.round(tripsPerDay) : 0;
+    const pace =
+      usual > 0 && perDay <= usual
+        ? `masih di bawah kebiasaanmu ${usual} perjalanan sehari`
+        : usual > 0
+          ? `lebih banyak dari kebiasaanmu ${usual} perjalanan sehari`
+          : '';
+    return `Kurang Rp ${formatNumber(short)} sampai ${DAY_NAMES[weekday(end)]}, ${formatDay(end)}. Dengan bersih rata-rata Rp ${formatNumber(perTrip)} per perjalanan, itu kira-kira ${tripsNeeded} perjalanan lagi: ${perDay} per hari di ${openDays} hari tersisa${pace ? `, ${pace}` : ''}.`;
+  }
 
   return (
     <>
@@ -209,22 +296,116 @@ export default function SlipPage() {
           <p className="figure__note">
             {tie(`${tripCount} perjalanan, ${formatKm(distance)} km.`)} {tie(`Rp ${formatNumber(perTrip)} bersih per perjalanan.`)}
           </p>
-          {stamped ? null : (
-            <button type="button" className="stub" onClick={settleWeek} disabled={week.length === 0}>
+          {stamped || asking ? null : (
+            <button type="button" className="stub" onClick={() => setAsking(true)} disabled={week.length === 0}>
               <span className="stub__text">Setor dan stempel lunas</span>
               <span className="stub__end" aria-hidden="true">
                 {week.length}&nbsp;hari
               </span>
             </button>
           )}
+          {asking && !stamped ? (
+            <div className="confirm confirm--settle" role="alertdialog" aria-labelledby="settle-ask">
+              <p className="confirm__text" id="settle-ask">
+                {tie(`Setor Rp ${formatNumber(kept)} untuk ${week.length} hari narik pekan ${weekNo}?`)}
+              </p>
+              <p className="confirm__sub">{tie('Slip ditandai lunas hari ini. Hari yang belum dicatat masih bisa menyusul, tapi stempelnya lepas dan perlu disetor lagi.')}</p>
+              <div className="confirm__row">
+                <button type="button" className="press" onClick={confirmSettle}>
+                  Ya, setor
+                </button>
+                <button type="button" className="press press--quiet" onClick={() => setAsking(false)}>
+                  Batal
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {stamped && undoLeft > 0 ? (
+            <p className="undo" role="status">
+              <span>Distempel lunas.</span>
+              <button type="button" className="undo__btn" onClick={undoSettle}>
+                Batalkan setor <span className="undo__n">{undoLeft}</span>
+              </button>
+            </p>
+          ) : null}
           {stamped ? (
             <p className="figure__hint">
-              {tie(`Pekan ${weekNo} sudah lunas, distempel ${formatDay(anchor)}. Mengganti catatan hari mana pun melepas stempel dan perlu disetor lagi.`)}
+              {tie(`Pekan ${weekNo} sudah lunas, distempel ${formatDay(settledOn)}. Mengganti catatan hari mana pun di pekan ini melepas stempel dan perlu disetor lagi.`)}
             </p>
           ) : null}
           {stamped ? null : (
             <p className="figure__hint">{week.length} hari tercatat. Stempel jatuh setelah disetor; hari yang belum dicatat bisa menyusul sampai {formatDay(end)}.</p>
           )}
+
+          <div className="goal" aria-labelledby="goal-title">
+            <h2 id="goal-title" className="label">
+              Target bawa pulang pekan {weekNo}
+            </h2>
+            {target > 0 && !goalOpen ? (
+              <>
+                <p className="goal__figure">
+                  Rp {formatNumber(kept)} <span className="goal__of">dari Rp {formatNumber(target)}</span>
+                </p>
+                <div
+                  className={short <= 0 ? 'goal__bar goal__bar--done' : 'goal__bar'}
+                  role="progressbar"
+                  aria-label="Kemajuan target pekan ini"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(goalShare * 100)}
+                >
+                  <span className="goal__fill" style={{ width: `${goalShare * 100}%` }} />
+                </div>
+                <p className="goal__line">{tie(goalLine())}</p>
+                <button
+                  type="button"
+                  className="link goal__edit"
+                  onClick={() => {
+                    setGoalDraft(target);
+                    setGoalOpen(true);
+                  }}
+                >
+                  Ubah target
+                </button>
+              </>
+            ) : (
+              <form
+                className="goal__form"
+                noValidate
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (goalProblem) return;
+                  setTarget(goalDraft);
+                  setGoalOpen(false);
+                }}
+              >
+                <p className="goal__ask">{tie('Berapa yang mau dibawa pulang pekan ini? Slip menghitung sisa perjalanan dari rata-rata bersihmu sendiri.')}</p>
+                <div className="field">
+                  <label className="label" htmlFor="goal-amount">
+                    Target bersih
+                  </label>
+                  <MoneyInput
+                    id="goal-amount"
+                    value={goalDraft}
+                    max={LIMIT.target}
+                    maxMessage="Terlalu besar untuk satu pekan."
+                    required="Isi target bawa pulang pekan ini."
+                    onChange={setGoalDraft}
+                  />
+                </div>
+                <div className="goal__row">
+                  <button type="submit" className="press" disabled={Boolean(goalProblem)}>
+                    Pasang target
+                  </button>
+                  {target > 0 ? (
+                    <button type="button" className="press press--quiet" onClick={() => setGoalOpen(false)}>
+                      Batal
+                    </button>
+                  ) : null}
+                </div>
+              </form>
+            )}
+          </div>
         </div>
 
         <div className="tally">
@@ -251,10 +432,10 @@ export default function SlipPage() {
             <p className="paraf__label">Paraf koperasi</p>
             {stamped ? (
               <>
-                <p className="stamp" role="img" aria-label={`Lunas, distempel ${formatDay(anchor)}`}>
+                <p className="stamp" role="img" aria-label={`Lunas, distempel ${formatDay(settledOn)}`}>
                   <span className="stamp__word">Lunas</span>
                 </p>
-                <p className="paraf__when">Distempel {stampDate(anchor)}</p>
+                <p className="paraf__when">Distempel {stampDate(settledOn)}</p>
               </>
             ) : (
               <p className="paraf__wait">Menunggu stempel</p>
@@ -361,7 +542,7 @@ export default function SlipPage() {
             <legend className="label">Hari narik</legend>
             <div className="days__row">
               {days.map((day) => {
-                const future = day > TODAY;
+                const future = day > today;
                 return (
                   <label key={day} className={future ? 'day day--future' : 'day'}>
                     <input

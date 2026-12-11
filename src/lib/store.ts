@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { weekBounds } from './format';
 
 export type EarningsEntry = {
   date: string;
@@ -33,6 +34,15 @@ export type CommunityTip = {
   createdAt: string;
   content: string;
   likes: number;
+  mine?: boolean;
+};
+
+export type Prefill = {
+  date: string;
+  trips: number;
+  earnings: number;
+  tips: number;
+  expenses: number;
 };
 
 type StoreState = {
@@ -40,7 +50,15 @@ type StoreState = {
   waitingSpots: WaitingSpot[];
   communityTips: CommunityTip[];
   settled: boolean;
-  settleWeek: () => void;
+  settledOn: string;
+  settledWeek: string;
+  agreedTips: string[];
+  target: number;
+  prefill: Prefill | null;
+  settleWeek: (week: string, on: string) => void;
+  unsettleWeek: () => void;
+  setTarget: (value: number) => void;
+  setPrefill: (value: Prefill | null) => void;
   addEarningEntry: (entry: EarningsEntry) => void;
   addCommunityTip: (tip: Omit<CommunityTip, 'id' | 'createdAt' | 'likes'>) => void;
   agreeTip: (id: string) => void;
@@ -275,18 +293,31 @@ export const useOjolStore = create<StoreState>()(
       waitingSpots: initialSpots,
       communityTips: initialTips,
       settled: false,
-      settleWeek: () => set({ settled: true }),
+      settledOn: '',
+      settledWeek: '',
+      agreedTips: [],
+      target: 0,
+      prefill: null,
+      settleWeek: (week, on) => set({ settled: true, settledWeek: week, settledOn: on }),
+      unsettleWeek: () => set({ settled: false, settledWeek: '', settledOn: '' }),
+      setTarget: (value) => set({ target: value }),
+      setPrefill: (value) => set({ prefill: value }),
       addEarningEntry: (entry) =>
         set((state) => ({
-          settled: false,
+          ...(weekBounds(entry.date).start === state.settledWeek ? { settled: false, settledWeek: '', settledOn: '' } : {}),
           earningsEntries: [entry, ...state.earningsEntries.filter((item) => item.date !== entry.date)].sort(
             (a, b) => b.date.localeCompare(a.date),
           ),
         })),
       agreeTip: (id) =>
-        set((state) => ({
-          communityTips: state.communityTips.map((tip) => (tip.id === id ? { ...tip, likes: tip.likes + 1 } : tip)),
-        })),
+        set((state) =>
+          state.agreedTips.includes(id)
+            ? state
+            : {
+                agreedTips: [...state.agreedTips, id],
+                communityTips: state.communityTips.map((tip) => (tip.id === id ? { ...tip, likes: tip.likes + 1 } : tip)),
+              },
+        ),
       addCommunityTip: (tip) =>
         set((state) => ({
           communityTips: [
@@ -295,6 +326,7 @@ export const useOjolStore = create<StoreState>()(
               id: `tip-${Date.now()}`,
               createdAt: 'Baru saja',
               likes: 0,
+              mine: true,
             },
             ...state.communityTips,
           ],
@@ -308,6 +340,10 @@ export const useOjolStore = create<StoreState>()(
         earningsEntries: state.earningsEntries,
         communityTips: state.communityTips,
         settled: state.settled,
+        settledOn: state.settledOn,
+        settledWeek: state.settledWeek,
+        agreedTips: state.agreedTips,
+        target: state.target,
       }),
     },
   ),

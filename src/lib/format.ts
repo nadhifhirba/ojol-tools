@@ -93,3 +93,9 @@ export function tie(text: string) {
   const at = text.lastIndexOf(' ');
   return at > 0 ? `${text.slice(0, at)}\u00a0${text.slice(at + 1)}` : text;
 }
+
+const wibDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+export function todayWIB(now: number = Date.now()) {
+  return wibDate.format(new Date(now));
+}

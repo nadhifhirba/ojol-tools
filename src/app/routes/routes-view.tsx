@@ -49,6 +49,21 @@ function clock(hour: number) {
   return `${String(whole).padStart(2, '0')}.${String(minutes).padStart(2, '0')}`;
 }
 
+type Slot = ReturnType<typeof windows>[number];
+
+function status(slots: Slot[], now: number | null) {
+  if (now === null) return null;
+  const current = slots.find((slot) => now >= slot.from && now < slot.to);
+  if (current) return { kind: 'on', text: `Ramai sekarang, sampai ${clock(current.to)}`, slot: current };
+  const next = slots.filter((slot) => slot.from > now).sort((a, b) => a.from - b.from)[0];
+  if (!next) return { kind: 'done', text: 'Jam ramai hari ini sudah lewat', slot: null };
+  const minutes = Math.round((next.from - now) * 60);
+  if (minutes <= 60) return { kind: 'soon', text: `Ramai mulai ${clock(next.from)}, ${minutes} menit lagi`, slot: next };
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return { kind: 'later', text: `Sepi sampai ${clock(next.from)}, ${hours} jam${rest ? ` ${rest} menit` : ''} lagi`, slot: next };
+}
+
 export function RoutesView() {
   const { waitingSpots, communityTips } = useOjolStore();
   const [now, setNow] = useState<number | null>(null);
@@ -80,6 +95,14 @@ export function RoutesView() {
               Jam ramai
             </span>
             <span className="legend__item">
+              <span className="legend__bar legend__bar--next" aria-hidden="true" />
+              Ramai berikutnya
+            </span>
+            <span className="legend__item">
+              <span className="legend__bar legend__bar--past" aria-hidden="true" />
+              Sudah lewat
+            </span>
+            <span className="legend__item">
               <span className="legend__now" aria-hidden="true" />
               {inRange ? `Sekarang, pukul ${clock(now as number)} WIB` : 'Sekarang (di luar jam 05.00 sampai 24.00)'}
             </span>
@@ -93,22 +116,29 @@ export function RoutesView() {
           </div>
           <ol className="spots">
             {waitingSpots.map((spot, index) => {
-              const busyNow = inRange && windows(spot.peakHours).some((slot) => (now as number) >= slot.from && (now as number) < slot.to);
+              const slots = windows(spot.peakHours);
+              const state = status(slots, now);
               return (
-                <li key={spot.id} className="spot">
+                <li key={spot.id} className={state?.kind === 'done' ? 'spot spot--done' : 'spot'}>
                   <div className="spot__name">
                     <h3>{spot.name}</h3>
                     <p>
                       {spot.area}, skor driver {spot.rating.toLocaleString('id-ID', { minimumFractionDigits: 1 })}&nbsp;dari&nbsp;5
                     </p>
-                    {now !== null ? (
-                      <p className={busyNow ? 'spot__state spot__state--on' : 'spot__state'}>{busyNow ? 'Ramai sekarang' : 'Belum ramai'}</p>
-                    ) : null}
+                    {state ? <p className={`spot__state spot__state--${state.kind}`}>{state.text}</p> : null}
                   </div>
                   <div className="spot__track" role="img" aria-label={`Jam ramai ${spot.name}: ${spot.peakHours}`}>
-                    {windows(spot.peakHours).map((slot) => (
-                      <span key={slot.label} className="spot__bar" style={place(slot.from, slot.to)} />
-                    ))}
+                    {slots.map((slot) => {
+                      const past = now !== null && slot.to <= now;
+                      const next = state?.slot === slot && state.kind !== 'on';
+                      return (
+                        <span
+                          key={slot.label}
+                          className={past ? 'spot__bar spot__bar--past' : next ? 'spot__bar spot__bar--next' : 'spot__bar'}
+                          style={place(slot.from, slot.to)}
+                        />
+                      );
+                    })}
                     {nowStyle ? <span className="spot__now" style={nowStyle} aria-hidden="true" /> : null}
                   </div>
                   <p className="spot__note">

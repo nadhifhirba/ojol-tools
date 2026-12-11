@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { isoWeekNumber } from '@/lib/format';
-import { TODAY, useOjolStore } from '@/lib/store';
+import { useToday } from '@/lib/today';
 
 type Field = { label: string; value: string };
 
@@ -13,8 +13,8 @@ type Props = {
 };
 
 function useSlipNumber() {
-  const latest = useOjolStore((state) => state.earningsEntries[0]?.date);
-  return `ST-${isoWeekNumber(latest ?? TODAY)}-26`;
+  const today = useToday();
+  return `ST-${isoWeekNumber(today)}-${today.slice(2, 4)}`;
 }
 
 export function SlipHead({ title, fields = [], note }: Props) {
