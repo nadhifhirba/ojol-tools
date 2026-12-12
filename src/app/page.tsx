@@ -19,6 +19,7 @@ type Draft = {
   expenses: number;
 };
 
+const GOAL_MIN = 100000;
 const LIMIT = { trips: 80, km: 400, earnings: 3000000, tips: 1000000, expenses: 2000000, target: 50000000 };
 const UNDO_SECONDS = 8;
 
@@ -258,7 +259,14 @@ export default function SlipPage() {
   const tripsPerDay = week.length > 0 ? tripCount / week.length : 0;
   const tripsNeeded = perTrip > 0 ? Math.ceil(short / perTrip) : 0;
   const goalShare = target > 0 ? Math.max(0, Math.min(1, kept / target)) : 0;
-  const goalProblem = goalDraft < 1 ? 'Isi target bawa pulang pekan ini.' : goalDraft > LIMIT.target ? 'Terlalu besar untuk satu pekan.' : '';
+  const goalProblem =
+    goalDraft < 1
+      ? 'Isi target bawa pulang pekan ini.'
+      : goalDraft < GOAL_MIN
+        ? `Target pekanan minimal Rp ${formatNumber(GOAL_MIN)}.`
+        : goalDraft > LIMIT.target
+          ? 'Terlalu besar untuk satu pekan.'
+          : '';
 
   function goalLine() {
     if (short <= 0) return `Target tercapai, lebih Rp ${formatNumber(-short)}. Sisa hari boleh dipakai istirahat.`;
@@ -389,6 +397,8 @@ export default function SlipPage() {
                     value={goalDraft}
                     max={LIMIT.target}
                     maxMessage="Terlalu besar untuk satu pekan."
+                    min={GOAL_MIN}
+                    minMessage={`Terlalu kecil untuk target sepekan. Isi minimal Rp ${formatNumber(GOAL_MIN)}, misalnya Rp 1.500.000.`}
                     required="Isi target bawa pulang pekan ini."
                     onChange={setGoalDraft}
                   />

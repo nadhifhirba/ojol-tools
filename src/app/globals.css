@@ -1486,6 +1486,13 @@ h1.label--hero {
 
   .entry--sticky {
     position: static;
+  }
+
+  .entry--sticky[data-open='false'] {
+    display: none;
+  }
+
+  .entry--sticky[data-open='true'] {
     order: -1;
   }
 
@@ -1493,8 +1500,13 @@ h1.label--hero {
     margin-top: var(--space-6);
   }
 
-  .jump .link {
-    display: none;
+  .jump {
+    gap: var(--space-3) var(--space-6);
+    margin-bottom: var(--space-4);
+  }
+
+  .entry__close {
+    display: inline-flex;
   }
 
   .book thead {
@@ -1984,4 +1996,72 @@ h1.label--hero {
 
 .legend__bar--past {
   background: var(--off-edge);
+}
+
+.figure--calc {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.figure--calc .figure__digits {
+  font-size: min(var(--t-giant), 15cqi);
+}
+
+.figure--calc .figure__unit {
+  font-size: calc(min(var(--t-giant), 15cqi) * 0.3);
+}
+
+@media (max-width: 760px) {
+  .strip--wait {
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .strip__why {
+    color: var(--error);
+    font-size: 0.875rem;
+    text-align: right;
+  }
+}
+
+.clock__order {
+  grid-column: 1 / 13;
+  margin: 0 var(--space-4) var(--space-4);
+  font-size: var(--t-label);
+  color: var(--ink-2);
+}
+
+.entry__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.entry__close {
+  display: none;
+  min-height: 44px;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.jump__write {
+  width: auto;
+}
+
+.press--small {
+  min-height: 48px;
+  margin-top: 0;
+  padding: 0 var(--space-5);
+  font-size: 1rem;
+}
+
+@media (max-width: 760px) {
+  .entry__close {
+    display: inline-flex;
+  }
 }

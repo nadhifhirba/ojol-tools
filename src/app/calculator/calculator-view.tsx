@@ -81,7 +81,12 @@ export function CalculatorView() {
               {formatNumber(Math.abs(result.net))}
             </strong>
           </p>
-        ) : null}
+        ) : (
+          <p className="strip strip--wait" aria-hidden="true">
+            <span>Sisa bawa pulang</span>
+            <span className="strip__why">{problem}</span>
+          </p>
+        )}
 
         <form className="calc" onSubmit={(event) => event.preventDefault()} noValidate aria-labelledby="calc-title">
           <h2 id="calc-title" className="section-title">

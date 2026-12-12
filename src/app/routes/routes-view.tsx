@@ -78,6 +78,23 @@ export function RoutesView() {
   }, []);
 
   const inRange = now !== null && now >= FIRST && now <= LAST;
+
+  const ordered = waitingSpots
+    .map((spot) => {
+      const slots = windows(spot.peakHours);
+      const state = status(slots, now);
+      const rank =
+        !state
+          ? 0
+          : state.kind === 'on'
+            ? 10 - spot.rating
+            : state.kind === 'done'
+              ? 3000
+              : 100 + (state.slot ? state.slot.from - (now ?? 0) : 0) * 60;
+      return { spot, slots, state, rank };
+    })
+    .sort((a, b) => a.rank - b.rank || b.spot.rating - a.spot.rating);
+  const hotCount = ordered.filter((row) => row.state?.kind === 'on').length;
   const nowStyle: CSSProperties | undefined = inRange ? { left: `${(((now as number) - FIRST) / SPAN) * 100}%` } : undefined;
 
   return (
@@ -92,11 +109,11 @@ export function RoutesView() {
           <p className="legend">
             <span className="legend__item">
               <span className="legend__bar" aria-hidden="true" />
-              Jam ramai
+              Ramai sekarang
             </span>
             <span className="legend__item">
               <span className="legend__bar legend__bar--next" aria-hidden="true" />
-              Ramai berikutnya
+              Ramai nanti
             </span>
             <span className="legend__item">
               <span className="legend__bar legend__bar--past" aria-hidden="true" />
@@ -107,6 +124,13 @@ export function RoutesView() {
               {inRange ? `Sekarang, pukul ${clock(now as number)} WIB` : 'Sekarang (di luar jam 05.00 sampai 24.00)'}
             </span>
           </p>
+          {now !== null ? (
+            <p className="clock__order">
+              {hotCount > 0
+                ? `Diurutkan dari yang ramai sekarang: ${hotCount} titik sedang ramai, lalu yang paling cepat ramai.`
+                : 'Belum ada titik yang ramai sekarang. Diurutkan dari yang paling cepat ramai.'}
+            </p>
+          ) : null}
           <div className="clock__ruler" aria-hidden="true">
             {MARKS.map((mark) => (
               <span key={mark} style={{ left: `${((mark - FIRST) / SPAN) * 100}%` }}>
@@ -115,9 +139,7 @@ export function RoutesView() {
             ))}
           </div>
           <ol className="spots">
-            {waitingSpots.map((spot, index) => {
-              const slots = windows(spot.peakHours);
-              const state = status(slots, now);
+            {ordered.map(({ spot, slots, state }, index) => {
               return (
                 <li key={spot.id} className={state?.kind === 'done' ? 'spot spot--done' : 'spot'}>
                   <div className="spot__name">
@@ -130,11 +152,11 @@ export function RoutesView() {
                   <div className="spot__track" role="img" aria-label={`Jam ramai ${spot.name}: ${spot.peakHours}`}>
                     {slots.map((slot) => {
                       const past = now !== null && slot.to <= now;
-                      const next = state?.slot === slot && state.kind !== 'on';
+                      const later = now !== null && slot.from > now;
                       return (
                         <span
                           key={slot.label}
-                          className={past ? 'spot__bar spot__bar--past' : next ? 'spot__bar spot__bar--next' : 'spot__bar'}
+                          className={past ? 'spot__bar spot__bar--past' : later ? 'spot__bar spot__bar--next' : 'spot__bar'}
                           style={place(slot.from, slot.to)}
                         />
                       );

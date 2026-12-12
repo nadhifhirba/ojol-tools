@@ -11,6 +11,8 @@ type Props = {
   unitAfter?: boolean;
   max?: number;
   maxMessage?: string;
+  min?: number;
+  minMessage?: string;
   required?: string;
   zeroFilled?: boolean;
   touchedError?: boolean;
@@ -24,6 +26,8 @@ export function MoneyInput({
   unitAfter = false,
   max,
   maxMessage,
+  min,
+  minMessage,
   required,
   zeroFilled = false,
   touchedError = false,
@@ -35,6 +39,7 @@ export function MoneyInput({
   let message = '';
   if (negative) message = 'Tidak boleh minus. Isi angka saja.';
   else if (max !== undefined && value > max) message = maxMessage ?? 'Angkanya terlalu besar.';
+  else if (min !== undefined && value > 0 && value < min) message = minMessage ?? 'Angkanya terlalu kecil.';
   else if (required && value < 1 && (touched || touchedError)) message = required;
 
   const shown = negative ? typed : value === 0 ? (zeroFilled ? '0' : '') : formatNumber(value);

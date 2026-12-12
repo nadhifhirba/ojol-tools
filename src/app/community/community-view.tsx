@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useRef, useState } from 'react';
 import { SlipHead } from '@/components/slip-head';
 import { tie } from '@/lib/format';
 import { useOjolStore } from '@/lib/store';
@@ -15,6 +15,13 @@ export function CommunityView() {
   const [content, setContent] = useState('');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState('');
+  const [writing, setWriting] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  function openForm() {
+    setWriting(true);
+    window.requestAnimationFrame(() => formRef.current?.scrollIntoView({ block: 'start' }));
+  }
 
   const problems = {
     author: !author.trim() ? 'Isi nama atau nama panggilan.' : author.trim().length > 30 ? 'Nama terlalu panjang, maksimal 30 huruf.' : '',
@@ -58,9 +65,9 @@ export function CommunityView() {
         <div className="notes">
           <h2 className="section-title">Catatan terbaru</h2>
           <p className="jump">
-            <a className="link" href="#tulis">
+            <button type="button" className="press press--small jump__write" aria-controls="tulis" aria-expanded={writing} onClick={openForm}>
               Tulis catatan
-            </a>
+            </button>
             <span className="jump__note">Terbaru di atas. Urutan waktu, bukan peringkat.</span>
           </p>
           <div className="notes__key">
@@ -100,10 +107,18 @@ export function CommunityView() {
           )}
         </div>
 
-        <form id="tulis" className="entry entry--sticky" onSubmit={handleSubmit} noValidate aria-labelledby="write-title">
-          <h2 id="write-title" className="section-title">
-            Tulis catatan
-          </h2>
+        <form id="tulis" ref={formRef} className="entry entry--sticky" data-open={writing} onSubmit={handleSubmit} noValidate aria-labelledby="write-title">
+          <div className="entry__head">
+            <h2 id="write-title" className="section-title">
+              Tulis catatan
+            </h2>
+            <button type="button" className="link entry__close" onClick={() => {
+                setWriting(false);
+                setTouched({});
+              }}>
+              Tutup
+            </button>
+          </div>
           <div className="field">
             <label className="label" htmlFor="note-author">
               Nama
