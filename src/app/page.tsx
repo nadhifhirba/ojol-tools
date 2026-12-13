@@ -118,10 +118,9 @@ export default function SlipPage() {
   const perTrip = tripCount > 0 ? Math.round(kept / tripCount) : 0;
   const stamped = settled && settledWeek === start && week.length > 0;
 
-  const firstOpen = days.find((day) => day <= today && !week.some((entry) => entry.date === day));
+  const openBefore = days.filter((day) => day < today && !week.some((entry) => entry.date === day));
   const defaultDraft = (): Draft => {
-    if (firstOpen) return blank(firstOpen);
-    const current = entries.find((entry) => entry.date === today) ?? week[0];
+    const current = entries.find((entry) => entry.date === today);
     return current ? fromEntry(current) : blank(today);
   };
   const [draft, setDraft] = useState<Draft>(defaultDraft);
@@ -188,6 +187,7 @@ export default function SlipPage() {
   const blocker = [problems.trips, problems.route, problems.km, problems.earnings, problems.tips, problems.expenses].find(Boolean) ?? '';
   const reason = blocker || (replacing && !dirty ? 'Belum ada yang diubah dari catatan tersimpan.' : '');
   const canSave = reason === '';
+  const started = replacing || Object.keys(touched).length > 0 || !sameDraft(draft, blank(draft.date));
   const show = (key: keyof typeof problems) => (touched[key] ? problems[key] : '');
   const touch = (key: string) => setTouched((current) => ({ ...current, [key]: true }));
 
@@ -592,6 +592,12 @@ export default function SlipPage() {
             <p className="field__hint">
               {DAY_NAMES[weekday(draft.date)]}, {formatDay(draft.date)}
               {replacing ? ', sudah ada catatannya' : ', belum ada catatannya'}. Titik penuh = sudah dicatat.
+              {openBefore.filter((day) => day !== draft.date).length
+                ? ` Belum dicatat: ${openBefore
+                    .filter((day) => day !== draft.date)
+                    .map((day) => `${DAY_SHORT[weekday(day)]} ${Number(day.slice(8))}`)
+                    .join(', ')}.`
+                : ''}
             </p>
           </fieldset>
 
@@ -752,7 +758,7 @@ export default function SlipPage() {
             </button>
           )}
           <p className={saved ? 'status status--ok' : 'status'} id="shift-reason" role="status">
-            {saved || (canSave ? '' : `Belum bisa disimpan. ${reason}`)}
+            {saved || (canSave || !started ? '' : `Belum bisa disimpan. ${reason}`)}
           </p>
         </form>
       </section>
