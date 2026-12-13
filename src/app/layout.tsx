@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { SwRegister } from '@/components/sw-register';
 import type { ReactNode } from 'react';
 import { Karla, Special_Elite } from 'next/font/google';
 import { StoreHydrator } from '@/components/store-hydrator';
@@ -20,12 +21,15 @@ const typed = Special_Elite({
 });
 
 export const metadata: Metadata = {
+  appleWebApp: { capable: true, title: 'Setoran' },
+  icons: { apple: '/icons/apple-touch-icon.png' },
   title: 'Setoran | slip setoran mingguan driver ojol',
   description:
     'Slip setoran mingguan untuk driver ojek online: catat shift, lihat sisa bawa pulang, hitung sebelum berangkat, dan simpan titik tunggu yang ramai.',
 };
 
 export const viewport: Viewport = {
+  viewportFit: 'cover',
   width: 'device-width',
   initialScale: 1,
   themeColor: '#f7c6d0',
@@ -35,6 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="id" className={`${text.variable} ${typed.variable}`}>
       <body>
+        <SwRegister />
         <StoreHydrator />
         <a href="#content" className="skip-link">
           Lewati ke isi slip
