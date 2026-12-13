@@ -21,7 +21,7 @@ const typed = Special_Elite({
 });
 
 export const metadata: Metadata = {
-  appleWebApp: { capable: true, title: 'Setoran' },
+  appleWebApp: { capable: true, title: 'Setoran', statusBarStyle: 'default' },
   icons: { apple: '/icons/apple-touch-icon.png' },
   title: 'Setoran | slip setoran mingguan driver ojol',
   description:
