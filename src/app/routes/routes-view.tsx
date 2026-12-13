@@ -54,14 +54,14 @@ type Slot = ReturnType<typeof windows>[number];
 function status(slots: Slot[], now: number | null) {
   if (now === null) return null;
   const current = slots.find((slot) => now >= slot.from && now < slot.to);
-  if (current) return { kind: 'on', text: `Ramai sekarang, sampai ${clock(current.to)}`, slot: current };
+  if (current) return { kind: 'on', text: 'Ramai sekarang', after: `sampai ${clock(current.to)}`, slot: current };
   const next = slots.filter((slot) => slot.from > now).sort((a, b) => a.from - b.from)[0];
-  if (!next) return { kind: 'done', text: 'Jam ramai hari ini sudah lewat', slot: null };
+  if (!next) return { kind: 'done', text: 'Jam ramai hari ini sudah lewat', after: '', slot: null };
   const minutes = Math.round((next.from - now) * 60);
-  if (minutes <= 60) return { kind: 'soon', text: `Ramai mulai ${clock(next.from)}, ${minutes} menit lagi`, slot: next };
+  if (minutes <= 60) return { kind: 'soon', text: `Ramai mulai ${clock(next.from)}`, after: `${minutes} menit lagi`, slot: next };
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return { kind: 'later', text: `Sepi sampai ${clock(next.from)}, ${hours} jam${rest ? ` ${rest} menit` : ''} lagi`, slot: next };
+  return { kind: 'later', text: `Sepi sampai ${clock(next.from)}`, after: `${hours} jam${rest ? ` ${rest} menit` : ''} lagi`, slot: next };
 }
 
 export function RoutesView() {
@@ -147,7 +147,12 @@ export function RoutesView() {
                     <p>
                       {spot.area}, skor driver {spot.rating.toLocaleString('id-ID', { minimumFractionDigits: 1 })}&nbsp;dari&nbsp;5
                     </p>
-                    {state ? <p className={`spot__state spot__state--${state.kind}`}>{state.text}</p> : null}
+                    {state ? (
+                      <p className="spot__when">
+                        <span className={`spot__state spot__state--${state.kind}`}>{state.text}</span>
+                        {state.after ? <span className="spot__after">{state.after}</span> : null}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="spot__track" role="img" aria-label={`Jam ramai ${spot.name}: ${spot.peakHours}`}>
                     {slots.map((slot) => {

@@ -19,7 +19,7 @@
   --off: #ead5db;
   --off-edge: #cdb0ba;
   --off-ink: #5b4566;
-  --soon: #8f2766;
+  --soon: #1d6a66;
 
   --font-text: var(--font-text-face), system-ui, sans-serif;
   --font-typed: var(--font-typed-face), 'Courier New', serif;
@@ -758,6 +758,7 @@ h1.label--hero {
 .field {
   display: grid;
   gap: var(--space-2);
+  align-content: start;
   min-width: 0;
 }
 
@@ -1789,8 +1790,59 @@ h1.label--hero {
   background: var(--violet);
 }
 
-.goal__bar--done .goal__fill {
+.goal__over {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(135deg, var(--violet) 0 4px, var(--pink) 4px 8px);
+}
+
+.goal__tick {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  width: 3px;
+  margin-left: -1.5px;
   background: var(--ink);
+  box-shadow: 0 0 0 2px var(--pink-field);
+}
+
+.goal__scale {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  min-height: 1.4em;
+  margin-top: calc(var(--space-1) * -1);
+  color: var(--label);
+  font-size: var(--t-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.goal__mark {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.goal__mark--mid {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.goal__left {
+  font-weight: 700;
+  color: var(--violet);
+}
+
+.goal__left--done {
+  order: 2;
+  margin-left: auto;
+  color: var(--violet);
+}
+
+.goal__mark--start {
+  transform: none;
 }
 
 .goal__line {
@@ -1847,6 +1899,27 @@ h1.label--hero {
   height: 10px;
   border-radius: 50%;
   background: currentColor;
+}
+
+.spot__when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.spot__name .spot__when {
+  margin-top: var(--space-2);
+}
+
+.spot__when .spot__state {
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+.spot__after {
+  color: var(--label);
+  font-size: var(--t-label);
 }
 
 .spot__name .spot__state--on {
@@ -2051,6 +2124,12 @@ h1.label--hero {
 
 .jump__write {
   width: auto;
+}
+
+@media (min-width: 761px) {
+  .jump__write {
+    display: none;
+  }
 }
 
 .press--small {

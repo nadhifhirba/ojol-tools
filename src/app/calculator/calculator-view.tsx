@@ -37,11 +37,15 @@ export function CalculatorView() {
   const today = useToday();
   const entries = useOjolStore((state) => state.earningsEntries);
   const setPrefill = useOjolStore((state) => state.setPrefill);
+  const settled = useOjolStore((state) => state.settled);
+  const settledWeek = useOjolStore((state) => state.settledWeek);
+  const [asking, setAsking] = useState(false);
   const [picked, setPicked] = useState('');
   const day = picked || today;
   const { start } = weekBounds(today);
   const days = Array.from({ length: 7 }, (_, index) => addDays(start, index));
   const recorded = entries.find((entry) => entry.date === day);
+  const stamped = settled && settledWeek === start && entries.some((entry) => entry.date >= start && entry.date <= days[6]);
 
   const problem =
     [
@@ -61,6 +65,15 @@ export function CalculatorView() {
   const rentalOver = Boolean(result) && inputs.rental > (result?.gross ?? 0);
 
   const update = (patch: Partial<Inputs>) => setInputs((current) => ({ ...current, ...patch }));
+
+  function askSend() {
+    if (!result) return;
+    if (stamped) {
+      setAsking(true);
+      return;
+    }
+    sendToSlip();
+  }
 
   function sendToSlip() {
     if (!result) return;
@@ -246,9 +259,25 @@ export function CalculatorView() {
               {recorded ? ', sudah ada catatannya. Angka lama diganti setelah kamu konfirmasi di slip.' : ', belum ada catatannya.'}
             </p>
           </fieldset>
-          <button type="button" className="press" disabled={!result} onClick={sendToSlip} aria-describedby="save-why">
-            Simpan ke slip
-          </button>
+          {asking && result ? (
+            <div className="confirm" role="alertdialog" aria-labelledby="calc-stamp-ask">
+              <p className="confirm__text" id="calc-stamp-ask">
+                {tie('Pekan ini sudah distempel lunas. Menyimpan angka ini ke slip melepas stempel, lalu pekan ini perlu disetor lagi.')}
+              </p>
+              <div className="confirm__row">
+                <button type="button" className="press press--danger" onClick={sendToSlip}>
+                  Ya, simpan
+                </button>
+                <button type="button" className="press press--quiet" onClick={() => setAsking(false)}>
+                  Batal
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="press" disabled={!result} onClick={askSend} aria-describedby="save-why">
+              Simpan ke slip
+            </button>
+          )}
           <p className="status" id="save-why">
             {result
               ? tie(`Perjalanan, pendapatan Rp ${formatNumber(result.gross)}, tip, bensin dan sewa masuk ke isian slip. Rute dan jarak dilengkapi di sana.`)

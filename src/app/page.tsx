@@ -233,7 +233,7 @@ export default function SlipPage() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSave) return;
-    if (replacing) {
+    if (replacing || stamped) {
       setConfirming(true);
       return;
     }
@@ -259,6 +259,10 @@ export default function SlipPage() {
   const tripsPerDay = week.length > 0 ? tripCount / week.length : 0;
   const tripsNeeded = perTrip > 0 ? Math.ceil(short / perTrip) : 0;
   const goalShare = target > 0 ? Math.max(0, Math.min(1, kept / target)) : 0;
+  const goalScale = Math.max(target, kept, 1);
+  const goalFill = Math.max(0, Math.min(kept, target)) / goalScale;
+  const goalOver = short < 0 ? -short / goalScale : 0;
+  const goalTick = target / goalScale;
   const goalProblem =
     goalDraft < 1
       ? 'Isi target bawa pulang pekan ini.'
@@ -362,8 +366,18 @@ export default function SlipPage() {
                   aria-valuemax={100}
                   aria-valuenow={Math.round(goalShare * 100)}
                 >
-                  <span className="goal__fill" style={{ width: `${goalShare * 100}%` }} />
+                  <span className="goal__fill" style={{ width: `${goalFill * 100}%` }} />
+                  {goalOver > 0 ? <span className="goal__over" style={{ left: `${goalTick * 100}%`, width: `${goalOver * 100}%` }} /> : null}
+                  <span className="goal__tick" style={{ left: `${goalTick * 100}%` }} />
                 </div>
+                <p className="goal__scale">
+                  <span className={short > 0 ? 'goal__left' : 'goal__left goal__left--done'}>
+                    {short > 0 ? `Sisa Rp ${formatNumber(short)}` : `Lewat Rp ${formatNumber(-short)}`}
+                  </span>
+                  <span className={goalTick < 0.75 ? `goal__mark goal__mark--mid${goalTick < 0.3 ? ' goal__mark--start' : ''}` : 'goal__mark'} style={goalTick < 0.75 ? { left: `${goalTick * 100}%` } : undefined}>
+                    {goalTick < 0.75 ? 'Target' : `Target Rp ${formatNumber(target)}`}
+                  </span>
+                </p>
                 <p className="goal__line">{tie(goalLine())}</p>
                 <button
                   type="button"
@@ -534,7 +548,7 @@ export default function SlipPage() {
             </p>
           )}
           <p className="links">
-            <a className="link" href="#catat">
+            <a className="link" href="#catat" onClick={() => pickDay(today)}>
               Catat narik hari ini
             </a>
             <Link className="link" href="/calculator">
@@ -712,11 +726,15 @@ export default function SlipPage() {
           ) : null}
 
           {confirming ? (
-            <div className="confirm" role="alertdialog" aria-label="Konfirmasi perbarui catatan">
-              <p className="confirm__text">{tie(`Ganti catatan ${shortDay(draft.date)}? Angka lama hilang.`)}</p>
+            <div className="confirm" role="alertdialog" aria-label={replacing ? 'Konfirmasi perbarui catatan' : 'Konfirmasi lepas stempel'}>
+              <p className="confirm__text">
+                {replacing
+                  ? tie(`Ganti catatan ${shortDay(draft.date)}? Angka lama hilang.`)
+                  : tie(`Pekan ${weekNo} sudah distempel lunas. Menambah catatan ${shortDay(draft.date)} melepas stempel, lalu pekan ini perlu disetor lagi.`)}
+              </p>
               <div className="confirm__row">
                 <button type="button" className="press press--danger" onClick={save}>
-                  Ya, ganti
+                  {replacing ? 'Ya, ganti' : 'Ya, tambahkan'}
                 </button>
                 <button type="button" className="press press--quiet" onClick={() => setConfirming(false)}>
                   Batal
