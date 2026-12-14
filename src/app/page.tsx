@@ -133,6 +133,7 @@ export default function SlipPage() {
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [confirming, setConfirming] = useState(false);
   const [saved, setSaved] = useState('');
+  const [inked, setInked] = useState('');
   const [asking, setAsking] = useState(false);
   const [undoLeft, setUndoLeft] = useState(0);
   const [goalOpen, setGoalOpen] = useState(false);
@@ -225,6 +226,7 @@ export default function SlipPage() {
       expenses: draft.expenses,
       notes: '',
     });
+    setInked(draft.date);
     setSaved(
       replacing
         ? `Catatan ${shortDay(draft.date)} diperbarui.${stamped ? ' Stempel dilepas, setor lagi kalau sudah pas.' : ''}`
@@ -494,11 +496,6 @@ export default function SlipPage() {
         <h2 id="trips-title" className="section-title">
           Perjalanan pekan {weekNo}
         </h2>
-        {leadForm && hasPrev ? (
-          <button type="button" className="link figure__switch" onClick={() => setBack(true)}>
-            Slip pekan {prevWeekNo}
-          </button>
-        ) : null}
       </div>
       {week.length > 0 ? (
         <table className="book">
@@ -520,7 +517,7 @@ export default function SlipPage() {
           <tbody>
             {bookRows.map(({ day, entry }) =>
               entry ? (
-                <tr key={day}>
+                <tr key={day} className={inked === day ? 'book__inked' : undefined}>
                   <th scope="row" className="book__date">
                     <span className="book__dow">{DAY_NAMES[weekday(entry.date)]}</span>
                     {formatDay(entry.date)}
@@ -569,10 +566,41 @@ export default function SlipPage() {
           </tfoot>
         </table>
       ) : (
-        <p className="empty">
-          <span className="tag">Kosong</span>
-          {tie('Slip pekan ini masih kosong. Catat hari narik pertama di kolom isian, angkanya langsung masuk ke sini.')}
-        </p>
+        <table className="book book--blank">
+          <caption className="empty">
+            <span className="tag">Kosong</span>
+            {tie('Slip pekan ini masih kosong. Catat hari narik pertama di kolom isian, angkanya langsung masuk ke baris harinya.')}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Tanggal</th>
+              <th scope="col">Rute utama</th>
+              <th scope="col" className="num">
+                Perjalanan
+              </th>
+              <th scope="col" className="num">
+                Masuk
+              </th>
+              <th scope="col" className="num">
+                Biaya
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {days.map((day) => (
+              <tr key={day} className={day > today ? 'book__off book__later' : 'book__off'}>
+                <th scope="row" className="book__date">
+                  <span className="book__dow">{DAY_NAMES[weekday(day)]}</span>
+                  {formatDay(day)}
+                </th>
+                <td className="book__blank">{day > today ? 'Belum tiba' : 'Belum dicatat'}</td>
+                <td className="num" data-label="Perjalanan" aria-hidden="true" />
+                <td className="num" data-label="Masuk" aria-hidden="true" />
+                <td className="num" data-label="Biaya" aria-hidden="true" />
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
       <p className="links">
         {leadForm || viewingPast ? null : (
@@ -594,7 +622,13 @@ export default function SlipPage() {
       </h2>
 
       <fieldset className="days">
-        <legend className="label">Hari narik</legend>
+        <legend className="label days__legend">
+          Hari narik
+          <span className="days__key">
+            <span className="day__mark day__mark--on" aria-hidden="true" /> sudah dicatat
+            <span className="day__mark" aria-hidden="true" /> belum
+          </span>
+        </legend>
         <div className="days__row">
           {days.map((day) => {
             const future = day > today;
@@ -622,7 +656,7 @@ export default function SlipPage() {
         </div>
         <p className="field__hint">
           {DAY_NAMES[weekday(draft.date)]}, {formatDay(draft.date)}
-          {replacing ? ', sudah ada catatannya' : ', belum ada catatannya'}. Titik penuh = sudah dicatat.
+          {replacing ? ', sudah ada catatannya' : ', belum ada catatannya'}.
           {openBefore.filter((day) => day !== draft.date).length
             ? ` Belum dicatat: ${openBefore
                 .filter((day) => day !== draft.date)
@@ -677,6 +711,7 @@ export default function SlipPage() {
             id="shift-trips"
             unit="kali"
             unitAfter
+            stepper="perjalanan"
             value={draft.trips}
             max={LIMIT.trips}
             maxMessage={problems.trips}
@@ -688,7 +723,16 @@ export default function SlipPage() {
           <label className="label" htmlFor="shift-km">
             Jarak total
           </label>
-          <span className="field__control">
+          <span className="field__control field__control--step">
+            <button
+              type="button"
+              className="step"
+              aria-label="Kurangi jarak 1 km"
+              disabled={(parseKm(draft.distance) || 0) <= 0}
+              onClick={() => set('distance', String(Math.max(0, Math.ceil((parseKm(draft.distance) || 0)) - 1)))}
+            >
+              <span aria-hidden="true">−</span>
+            </button>
             <input
               id="shift-km"
               className="input input--num"
@@ -703,6 +747,15 @@ export default function SlipPage() {
               onChange={(event) => set('distance', event.target.value.replace(/[^0-9.,-]/g, ''))}
             />
             <span className="field__unit field__unit--after">km</span>
+            <button
+              type="button"
+              className="step"
+              aria-label="Tambah jarak 1 km"
+              disabled={(parseKm(draft.distance) || 0) >= LIMIT.km}
+              onClick={() => set('distance', String(Math.floor(Math.max(0, (parseKm(draft.distance) || 0))) + 1))}
+            >
+              <span aria-hidden="true">+</span>
+            </button>
           </span>
           {show('km') ? (
             <span className="error" id="shift-km-error">
@@ -735,7 +788,6 @@ export default function SlipPage() {
             value={draft.tips}
             max={LIMIT.tips}
             maxMessage={problems.tips}
-            zeroFilled
             onChange={(value) => set('tips', value)}
           />
         </div>
@@ -748,7 +800,6 @@ export default function SlipPage() {
             value={draft.expenses}
             max={LIMIT.expenses}
             maxMessage={problems.expenses}
-            zeroFilled
             onChange={(value) => set('expenses', value)}
           />
         </div>

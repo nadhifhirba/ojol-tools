@@ -7,7 +7,7 @@ export default function OfflinePage() {
   return (
     <main className="offline-page">
       <p className="offline-brand">
-        <Mark className="offline-brand__mark" />
+        <Mark className="offline-brand__mark" bare />
         <Wordmark className="offline-brand__word" title="Setoran" />
       </p>
       <h1>Kamu sedang offline</h1>

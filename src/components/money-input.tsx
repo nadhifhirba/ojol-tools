@@ -16,6 +16,7 @@ type Props = {
   required?: string;
   zeroFilled?: boolean;
   touchedError?: boolean;
+  stepper?: string;
 };
 
 export function MoneyInput({
@@ -31,6 +32,7 @@ export function MoneyInput({
   required,
   zeroFilled = false,
   touchedError = false,
+  stepper,
 }: Props) {
   const [typed, setTyped] = useState('');
   const [touched, setTouched] = useState(false);
@@ -55,7 +57,18 @@ export function MoneyInput({
 
   return (
     <>
-      <span className="field__control">
+      <span className={stepper ? 'field__control field__control--step' : 'field__control'}>
+        {stepper ? (
+          <button
+            type="button"
+            className="step"
+            aria-label={`Kurangi ${stepper}`}
+            disabled={value <= 0}
+            onClick={() => onChange(Math.max(0, value - 1))}
+          >
+            <span aria-hidden="true">−</span>
+          </button>
+        ) : null}
         {unitAfter ? null : unitNode}
         <input
           id={id}
@@ -81,6 +94,17 @@ export function MoneyInput({
           }}
         />
         {unitAfter ? unitNode : null}
+        {stepper ? (
+          <button
+            type="button"
+            className="step"
+            aria-label={`Tambah ${stepper}`}
+            disabled={max !== undefined && value >= max}
+            onClick={() => onChange(Math.max(0, value) + 1)}
+          >
+            <span aria-hidden="true">+</span>
+          </button>
+        ) : null}
       </span>
       {message ? (
         <span className="error" id={errorId}>

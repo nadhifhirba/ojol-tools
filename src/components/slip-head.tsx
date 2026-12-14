@@ -26,7 +26,7 @@ export function SlipHead({ title, fields = [], note }: Props) {
     <header className="head">
       <div className="head__brand">
         <Link href="/" className="wordmark" aria-label="Setoran, kembali ke slip">
-          <Mark className="wordmark__mark" />
+          <Mark className="wordmark__mark" bare />
           <Wordmark className="wordmark__word" />
         </Link>
         {title ? <h1 className="head__title">{title}</h1> : null}
