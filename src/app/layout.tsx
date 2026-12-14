@@ -23,7 +23,7 @@ const typed = Special_Elite({
 export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Setoran', statusBarStyle: 'default' },
   icons: { apple: '/icons/apple-touch-icon.png' },
-  title: 'Setoran | slip setoran mingguan driver ojol',
+  title: { default: 'Slip setoran pekan ini · Setoran', template: '%s · Setoran' },
   description:
     'Slip setoran mingguan untuk driver ojek online: catat shift, lihat sisa bawa pulang, hitung sebelum berangkat, dan simpan titik tunggu yang ramai.',
 };

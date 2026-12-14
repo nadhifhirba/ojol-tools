@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Mark, Wordmark } from '@/components/logo';
 import { isoWeekNumber } from '@/lib/format';
 import { useToday } from '@/lib/today';
 
@@ -25,7 +26,8 @@ export function SlipHead({ title, fields = [], note }: Props) {
     <header className="head">
       <div className="head__brand">
         <Link href="/" className="wordmark" aria-label="Setoran, kembali ke slip">
-          Set<span className="wordmark__o">o</span>ran
+          <Mark className="wordmark__mark" />
+          <Wordmark className="wordmark__word" />
         </Link>
         {title ? <h1 className="head__title">{title}</h1> : null}
       </div>

@@ -42,7 +42,14 @@ export function MoneyInput({
   else if (min !== undefined && value > 0 && value < min) message = minMessage ?? 'Angkanya terlalu kecil.';
   else if (required && value < 1 && (touched || touchedError)) message = required;
 
-  const shown = negative ? typed : value === 0 ? (zeroFilled ? '0' : '') : formatNumber(value);
+  const typedDigits = typed.replace(/[^0-9]/g, '');
+  const shown = negative
+    ? `-${typedDigits ? formatNumber(Number(typedDigits)) : ''}`
+    : value === 0
+      ? zeroFilled
+        ? '0'
+        : ''
+      : formatNumber(value);
   const unitNode = <span className={unitAfter ? 'field__unit field__unit--after' : 'field__unit'}>{unit}</span>;
   const errorId = `${id}-error`;
 
