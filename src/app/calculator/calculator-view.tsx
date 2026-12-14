@@ -157,7 +157,6 @@ export function CalculatorView() {
               value={inputs.rental}
               max={MAX.rental}
               maxMessage="Terlalu besar untuk satu hari."
-              zeroFilled
               onChange={(value) => update({ rental: value })}
             />
             {rentalOver ? <span className="error">Sewa lebih besar dari pendapatan kotor, sisa jadi minus.</span> : null}
@@ -233,7 +232,6 @@ export function CalculatorView() {
               value={inputs.tips}
               max={MAX.tips}
               maxMessage="Terlalu besar untuk satu hari."
-              zeroFilled
               onChange={(value) => update({ tips: value })}
             />
           </div>

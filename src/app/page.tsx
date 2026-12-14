@@ -624,7 +624,7 @@ export default function SlipPage() {
       <fieldset className="days">
         <legend className="label days__legend">
           Hari narik
-          <span className="days__key">
+          <span className="days__key" aria-hidden="true">
             <span className="day__mark day__mark--on" aria-hidden="true" /> sudah dicatat
             <span className="day__mark" aria-hidden="true" /> belum
           </span>
