@@ -36,16 +36,21 @@ export function MoneyInput({
 }: Props) {
   const [typed, setTyped] = useState('');
   const [touched, setTouched] = useState(false);
+  const [word, setWord] = useState('');
   const negative = value < 0;
 
+  const example = unit === 'Rp' ? '150000' : '12';
   let message = '';
-  if (negative) message = 'Tidak boleh minus. Isi angka saja.';
+  if (word) message = `Isi angka saja, contoh ${example}.`;
+  else if (negative) message = 'Tidak boleh minus. Isi angka saja.';
   else if (max !== undefined && value > max) message = maxMessage ?? 'Angkanya terlalu besar.';
   else if (min !== undefined && value > 0 && value < min) message = minMessage ?? 'Angkanya terlalu kecil.';
   else if (required && value < 1 && (touched || touchedError)) message = required;
 
   const typedDigits = typed.replace(/[^0-9]/g, '');
-  const shown = negative
+  const shown = word
+    ? word
+    : negative
     ? `-${typedDigits ? formatNumber(Number(typedDigits)) : ''}`
     : value === 0
       ? zeroFilled
@@ -64,7 +69,10 @@ export function MoneyInput({
             className="step"
             aria-label={`Kurangi ${stepper}`}
             disabled={value <= 0}
-            onClick={() => onChange(Math.max(0, value - 1))}
+            onClick={() => {
+              setWord('');
+              onChange(Math.max(0, value - 1));
+            }}
           >
             <span aria-hidden="true">−</span>
           </button>
@@ -85,6 +93,12 @@ export function MoneyInput({
           onChange={(event) => {
             const raw = event.target.value;
             const digits = raw.replace(/[^0-9]/g, '');
+            if (/[^0-9.,\s\-\u2212]/.test(raw) && !digits) {
+              setWord(raw);
+              onChange(0);
+              return;
+            }
+            setWord('');
             if (/[-\u2212]/.test(raw)) {
               setTyped(raw);
               onChange(-(Number(digits) || 1));
@@ -100,7 +114,10 @@ export function MoneyInput({
             className="step"
             aria-label={`Tambah ${stepper}`}
             disabled={max !== undefined && value >= max}
-            onClick={() => onChange(Math.max(0, value) + 1)}
+            onClick={() => {
+              setWord('');
+              onChange(Math.max(0, value) + 1);
+            }}
           >
             <span aria-hidden="true">+</span>
           </button>
