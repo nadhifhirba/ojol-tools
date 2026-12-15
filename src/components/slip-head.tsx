@@ -20,7 +20,7 @@ function useSlipNumber() {
 
 export function SlipHead({ title, fields = [], note }: Props) {
   const serial = useSlipNumber();
-  const all = [...fields, { label: 'No. slip', value: serial }];
+  const all = [...fields, { label: 'No. slip', value: serial }, { label: 'Lembar', value: 'Tembusan penyetor' }];
 
   return (
     <header className="head">
