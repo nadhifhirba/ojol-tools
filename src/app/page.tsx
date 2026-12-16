@@ -138,6 +138,7 @@ export default function SlipPage() {
   const [confirming, setConfirming] = useState(false);
   const [saved, setSaved] = useState('');
   const [inked, setInked] = useState('');
+  const [inputRound, setInputRound] = useState(0);
   const [asking, setAsking] = useState(false);
   const [undoLeft, setUndoLeft] = useState(0);
   const [goalOpen, setGoalOpen] = useState(false);
@@ -238,6 +239,7 @@ export default function SlipPage() {
     );
     const following = days.find((day) => day !== draft.date && day <= today && !week.some((entry) => entry.date === day));
     setDraft(following ? blank(following) : { ...draft });
+    setInputRound((round) => round + 1);
     setTouched({});
     setConfirming(false);
   }
@@ -305,7 +307,7 @@ export default function SlipPage() {
   }
 
   const summary = (
-      <div className={viewingPast ? 'figure figure--wide' : 'figure'}>
+      <div className={viewingPast ? 'figure figure--wide' : blankWeek ? 'figure figure--blank' : 'figure'}>
         <div className="figure__head">
           <h1 id="sum-label" className="label label--hero">
             Sisa bawa pulang, pekan {weekNo}
@@ -523,7 +525,7 @@ export default function SlipPage() {
                     <span className="book__dow">{DAY_NAMES[weekday(day)]}</span>
                     {formatDay(day)}
                   </th>
-                  <td colSpan={4}>Libur, tidak narik</td>
+                  <td colSpan={4}>Belum dicatat</td>
                 </tr>
               ),
             )}
@@ -655,12 +657,13 @@ export default function SlipPage() {
         </p>
       ) : null}
 
-      <div className="pair">
+      <div className="pair pair--steps">
         <div className="field">
           <label className="label" htmlFor="shift-trips">
             Perjalanan
           </label>
           <MoneyInput
+            key={`shift-trips-${draft.date}-${inputRound}`}
             id="shift-trips"
             unit="kali"
             unitAfter
@@ -723,6 +726,7 @@ export default function SlipPage() {
           Pendapatan
         </label>
         <MoneyInput
+          key={`shift-earn-${draft.date}-${inputRound}`}
           id="shift-earn"
           value={draft.earnings}
           max={LIMIT.earnings}
@@ -737,6 +741,7 @@ export default function SlipPage() {
             Tip
           </label>
           <MoneyInput
+            key={`shift-tips-${draft.date}-${inputRound}`}
             id="shift-tips"
             value={draft.tips}
             max={LIMIT.tips}
@@ -749,6 +754,7 @@ export default function SlipPage() {
             Bensin dan sewa
           </label>
           <MoneyInput
+            key={`shift-spend-${draft.date}-${inputRound}`}
             id="shift-spend"
             value={draft.expenses}
             max={LIMIT.expenses}

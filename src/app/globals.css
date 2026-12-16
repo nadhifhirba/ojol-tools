@@ -2478,3 +2478,62 @@ body {
   padding: 0 var(--space-5);
   text-decoration: none;
 }
+
+.field__control--step .input {
+  min-width: 2.5em;
+  padding-inline: 4px;
+}
+
+.field__control--step .step {
+  width: 44px;
+}
+
+.field__control--step .field__unit {
+  padding: 0 var(--space-2);
+}
+
+@media (max-width: 560px) {
+  .pair--steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1080px) {
+  .sheet > .entry {
+    padding-bottom: calc(var(--space-8) + 24px);
+  }
+
+  .entry .press[type='submit'] {
+    margin-top: var(--space-4);
+  }
+}
+
+@media (min-width: 1081px) {
+  .figure--blank {
+    grid-template-rows: auto auto auto 1fr;
+  }
+
+  .figure--blank .figure__head,
+  .figure--blank .figure__amount,
+  .figure--blank .figure__prev,
+  .figure--blank .figure__act {
+    grid-column: 1;
+  }
+
+  .figure--blank > .goal {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    margin-top: 0;
+    align-self: start;
+  }
+}
+
+@media (max-width: 760px) {
+  .figure__amount--blank .figure__digits {
+    font-size: calc(var(--t-giant) * 0.62);
+  }
+
+  .figure__amount--blank .figure__unit {
+    font-size: calc(var(--t-giant) * 0.62 * 0.3);
+  }
+}
