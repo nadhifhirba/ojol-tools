@@ -72,6 +72,10 @@ function sameDraft(a: Draft, b: Draft) {
   );
 }
 
+function cell(value: number) {
+  return value === 0 ? <span aria-label="nol">&ndash;</span> : formatNumber(value);
+}
+
 function stampDate(iso: string) {
   const [year, month, day] = iso.split('-');
   return `${day}.${month}.${year.slice(2)}`;
@@ -100,6 +104,7 @@ export default function SlipPage() {
   const prefill = useOjolStore((state) => state.prefill);
   const setPrefill = useOjolStore((state) => state.setPrefill);
   const today = useToday();
+  const ready = useOjolStore((state) => state.ready);
 
   const [back, setBack] = useState(false);
   const prevBounds = weekBounds(addDays(today, -7));
@@ -124,11 +129,12 @@ export default function SlipPage() {
   const prevKept = entries
     .filter((entry) => entry.date >= prevBounds.start && entry.date <= prevBounds.end)
     .reduce((sum, entry) => sum + entry.earnings + entry.tips - entry.expenses, 0);
-  const blankWeek = week.length === 0;
+  const blankWeek = ready && week.length === 0;
   const perTrip = tripCount > 0 ? Math.round(kept / tripCount) : 0;
   const stamped = settled && settledWeek === start && week.length > 0;
 
   const openBefore = days.filter((day) => day < today && !week.some((entry) => entry.date === day));
+  const missingBefore = viewingPast ? [] : openBefore;
   const defaultDraft = (): Draft => {
     const current = entries.find((entry) => entry.date === today);
     return current ? fromEntry(current) : blank(today);
@@ -235,10 +241,9 @@ export default function SlipPage() {
     setSaved(
       replacing
         ? `Catatan ${shortDay(draft.date)} diperbarui.${stamped ? ' Stempel dilepas, setor lagi kalau sudah pas.' : ''}`
-        : `Catatan ${shortDay(draft.date)} sudah masuk slip. Setor dan stempel setelah semua hari tercatat.`,
+        : `Catatan ${shortDay(draft.date)} sudah masuk slip.`,
     );
-    const following = days.find((day) => day !== draft.date && day <= today && !week.some((entry) => entry.date === day));
-    setDraft(following ? blank(following) : { ...draft });
+    setDraft({ ...draft, from: draft.from.trim(), to: draft.to.trim(), distance: String(Math.round(parseKm(draft.distance) * 10) / 10).replace('.', ',') });
     setInputRound((round) => round + 1);
     setTouched({});
     setConfirming(false);
@@ -322,10 +327,18 @@ export default function SlipPage() {
             </button>
           ) : null}
         </div>
-        <p className={blankWeek ? 'figure__amount figure__amount--blank' : 'figure__amount'}>
-          <span className="figure__unit">Rp</span>
-          <span className="figure__digits">{formatNumber(kept)}</span>
-        </p>
+        {ready ? (
+          <p className={blankWeek ? 'figure__amount figure__amount--blank' : 'figure__amount'}>
+            <span className="figure__unit">Rp</span>
+            <span className="figure__digits">{formatNumber(kept)}</span>
+          </p>
+        ) : (
+          <p className="figure__amount figure__amount--wait" aria-busy="true">
+            <span className="figure__unit">Rp</span>
+            <span className="figure__digits figure__digits--wait" aria-hidden="true" />
+            <span className="sr">Membuka slip pekan ini</span>
+          </p>
+        )}
         {blankWeek && !viewingPast && hasPrev ? (
           <p className="figure__prev">
             {tie(`Pekan ${prevWeekNo} kamu bawa pulang Rp ${formatNumber(prevKept)}.`)}
@@ -339,7 +352,13 @@ export default function SlipPage() {
               {tie(`${tripCount} perjalanan, ${formatKm(distance)} km.`)} {tie(`Rp ${formatNumber(perTrip)} bersih per perjalanan.`)}
             </p>
           )}
-          {stamped || asking || blankWeek ? null : (
+          {stamped || asking || blankWeek || !ready || viewingPast ? null : missingBefore.length ? (
+            <p className="stub stub--wait" role="note">
+              <span className="stub__text">
+                {`Setor bisa setelah ${missingBefore.length} hari lagi dicatat: ${missingBefore.map((day) => `${DAY_SHORT[weekday(day)]}\u00a0${Number(day.slice(8))}`).join(', ')}.`}
+              </span>
+            </p>
+          ) : (
             <button type="button" className="stub" onClick={() => setAsking(true)}>
               <span className="stub__text">Setor dan stempel lunas</span>
               <span className="stub__end" aria-hidden="true">
@@ -376,7 +395,7 @@ export default function SlipPage() {
               {tie(`Pekan ${weekNo} sudah lunas, distempel ${formatDay(settledOn)}. Mengganti catatan hari mana pun di pekan ini melepas stempel dan perlu disetor lagi.`)}
             </p>
           ) : null}
-          {stamped || blankWeek ? null : (
+          {stamped || blankWeek || !ready ? null : (
             <p className="figure__hint">
               {viewingPast
                 ? `${week.length} hari tercatat di pekan ${weekNo}, belum distempel.`
@@ -385,7 +404,7 @@ export default function SlipPage() {
           )}
         </div>
 
-        {viewingPast ? null : (
+        {viewingPast || !ready ? null : (
           <div className="goal" aria-labelledby="goal-title">
             <h2 id="goal-title" className="label">
               Target bawa pulang pekan {weekNo}
@@ -513,10 +532,10 @@ export default function SlipPage() {
                     {entry.trips}
                   </td>
                   <td className="num" data-label="Masuk">
-                    {formatNumber(entry.earnings + entry.tips)}
+                    {cell(entry.earnings + entry.tips)}
                   </td>
                   <td className="num" data-label="Biaya">
-                    {formatNumber(entry.expenses)}
+                    {cell(entry.expenses)}
                   </td>
                 </tr>
               ) : (
@@ -539,18 +558,18 @@ export default function SlipPage() {
                 {tripCount}
               </td>
               <td className="num" data-label="Masuk">
-                {formatNumber(gross + tips)}
+                {cell(gross + tips)}
               </td>
               <td className="num" data-label="Biaya">
-                {formatNumber(spend)}
+                {cell(spend)}
               </td>
             </tr>
           </tfoot>
         </table>
       ) : (
         <div className="book-empty">
-          <p className="book-empty__line">Belum ada setoran hari ini.</p>
-          {viewingPast ? null : (
+          <p className="book-empty__line">{ready ? 'Belum ada setoran pekan ini.' : 'Membuka catatan pekan ini.'}</p>
+          {viewingPast || !ready ? null : (
             <a className="press press--quiet" href="#catat" onClick={() => focusEntry()}>
               Catat narik hari ini
             </a>
@@ -628,7 +647,7 @@ export default function SlipPage() {
             id="shift-from"
             className="input"
             value={draft.from}
-            placeholder="Pasar Minggu"
+            placeholder="misal Tebet"
             autoComplete="off"
             aria-invalid={show('route') ? true : undefined}
             aria-describedby={show('route') ? 'shift-route-error' : undefined}
@@ -642,7 +661,7 @@ export default function SlipPage() {
             id="shift-to"
             className="input"
             value={draft.to}
-            placeholder="Cawang"
+            placeholder="misal Cawang"
             autoComplete="off"
             aria-invalid={show('route') ? true : undefined}
             aria-describedby={show('route') ? 'shift-route-error' : undefined}
@@ -811,19 +830,19 @@ export default function SlipPage() {
         <dl className="ledger">
           <div className="ledger__row">
             <dt>Pendapatan</dt>
-            <dd>{formatNumber(gross)}</dd>
+            <dd>{gross ? `Rp ${formatNumber(gross)}` : <span aria-label="nol">&ndash;</span>}</dd>
           </div>
           <div className="ledger__row">
             <dt>Tip</dt>
-            <dd>{formatNumber(tips)}</dd>
+            <dd>{tips ? `Rp ${formatNumber(tips)}` : <span aria-label="nol">&ndash;</span>}</dd>
           </div>
           <div className="ledger__row">
             <dt>Bensin dan sewa</dt>
-            <dd>{spend > 0 ? <>&minus;{formatNumber(spend)}</> : '0'}</dd>
+            <dd>{spend > 0 ? <>&minus;Rp&nbsp;{formatNumber(spend)}</> : <span aria-label="nol">&ndash;</span>}</dd>
           </div>
           <div className="ledger__row ledger__row--sum">
             <dt>Sisa bawa pulang</dt>
-            <dd>{formatNumber(kept)}</dd>
+            <dd>Rp&nbsp;{formatNumber(kept)}</dd>
           </div>
         </dl>
 

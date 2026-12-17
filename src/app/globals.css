@@ -2537,3 +2537,37 @@ body {
     font-size: calc(var(--t-giant) * 0.62 * 0.3);
   }
 }
+
+.figure__amount--wait {
+  color: var(--label);
+  animation: none;
+}
+
+.figure__digits--wait {
+  display: inline-block;
+  width: 4.5em;
+  height: 0.7em;
+  margin-left: 0.15em;
+  font-size: calc(var(--t-giant) * 0.46);
+  background: repeating-linear-gradient(90deg, var(--label) 0 0.6em, transparent 0.6em 0.8em);
+  opacity: 0.25;
+}
+
+.stub--wait {
+  cursor: default;
+  border: 2px dashed var(--label);
+  background: transparent;
+  color: var(--label);
+  white-space: normal;
+}
+
+.stub--wait .stub__text {
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--t-label);
+  line-height: 1.4;
+}
+
+.stub--wait::before,
+.stub--wait::after {
+  display: none;
+}

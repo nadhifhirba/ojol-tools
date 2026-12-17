@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { weekBounds } from './format';
+import { todayWIB, weekBounds } from './format';
 
 export type EarningsEntry = {
   date: string;
@@ -55,6 +55,10 @@ type StoreState = {
   agreedTips: string[];
   target: number;
   prefill: Prefill | null;
+  own: boolean;
+  seededFor: string;
+  ready: boolean;
+  seed: (today: string) => void;
   settleWeek: (week: string, on: string) => void;
   unsettleWeek: () => void;
   setTarget: (value: number) => void;
@@ -66,52 +70,32 @@ type StoreState = {
 
 export const TODAY = '2026-12-10';
 
-const initialEarnings: EarningsEntry[] = [
-  {
-    date: '2026-12-10',
-    trips: 9,
-    from: 'Pasar Minggu',
-    to: 'Cawang',
-    distance: 52.4,
-    earnings: 186000,
-    tips: 8000,
-    expenses: 38000,
-    notes: 'Mulai agak siang, sore ramai di sekitar stasiun.',
-  },
-  {
-    date: '2026-12-09',
-    trips: 12,
-    from: 'Gambir',
-    to: 'Kuningan',
-    distance: 61.8,
-    earnings: 248000,
-    tips: 17000,
-    expenses: 42000,
-    notes: 'Pagi di Gambir, sore geser ke Kuningan saat hujan.',
-  },
-  {
-    date: '2026-12-08',
-    trips: 11,
-    from: 'Tebet',
-    to: 'Kemang',
-    distance: 49.3,
-    earnings: 221000,
-    tips: 9000,
-    expenses: 36000,
-    notes: 'Macet Tebet bikin durasi naik, ongkos masih aman.',
-  },
-  {
-    date: '2026-12-07',
-    trips: 10,
-    from: 'Senayan',
-    to: 'Blok M',
-    distance: 47.1,
-    earnings: 205000,
-    tips: 0,
-    expenses: 34000,
-    notes: 'Sepi sampai jam 10, ramai setelah ada acara di GBK.',
-  },
+const SAMPLE_DAYS: Omit<EarningsEntry, 'date'>[] = [
+  { trips: 11, from: 'Tebet', to: 'Kemang', distance: 49.3, earnings: 221000, tips: 9000, expenses: 36000, notes: '' },
+  { trips: 12, from: 'Gambir', to: 'Kuningan', distance: 61.8, earnings: 248000, tips: 17000, expenses: 42000, notes: '' },
+  { trips: 9, from: 'Pasar Minggu', to: 'Cawang', distance: 52.4, earnings: 186000, tips: 8000, expenses: 38000, notes: '' },
+  { trips: 10, from: 'Senayan', to: 'Blok M', distance: 47.1, earnings: 205000, tips: 0, expenses: 34000, notes: '' },
+  { trips: 13, from: 'Dukuh Atas', to: 'Sudirman', distance: 58.6, earnings: 262000, tips: 12000, expenses: 44000, notes: '' },
+  { trips: 8, from: 'Blok M', to: 'Fatmawati', distance: 39.2, earnings: 164000, tips: 5000, expenses: 30000, notes: '' },
 ];
+
+export const SAMPLE_TARGET = 1800000;
+
+function shiftDay(iso: string, count: number) {
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + count);
+  return date.toISOString().slice(0, 10);
+}
+
+export function sampleEntries(today: string): EarningsEntry[] {
+  const { start } = weekBounds(today);
+  const before = Array.from({ length: 7 }, (_, index) => shiftDay(start, index)).filter((day) => day < today);
+  const thisWeek = before.length ? before : [today];
+  const lastWeek = Array.from({ length: 6 }, (_, index) => shiftDay(start, index - 7));
+  return [...lastWeek, ...thisWeek]
+    .map((date, index) => ({ ...SAMPLE_DAYS[index % SAMPLE_DAYS.length], date }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
 
 const initialSpots: WaitingSpot[] = [
   {
@@ -289,7 +273,7 @@ const initialTips: CommunityTip[] = [
 export const useOjolStore = create<StoreState>()(
   persist(
     (set) => ({
-      earningsEntries: initialEarnings,
+      earningsEntries: [],
       waitingSpots: initialSpots,
       communityTips: initialTips,
       settled: false,
@@ -298,12 +282,22 @@ export const useOjolStore = create<StoreState>()(
       agreedTips: [],
       target: 0,
       prefill: null,
+      own: false,
+      seededFor: '',
+      ready: false,
+      seed: (today) =>
+        set((state) => {
+          const week = weekBounds(today).start;
+          if (state.own || state.seededFor === week) return { ready: true };
+          return { earningsEntries: sampleEntries(today), target: SAMPLE_TARGET, settled: false, settledWeek: '', settledOn: '', seededFor: week, ready: true };
+        }),
       settleWeek: (week, on) => set({ settled: true, settledWeek: week, settledOn: on }),
       unsettleWeek: () => set({ settled: false, settledWeek: '', settledOn: '' }),
-      setTarget: (value) => set({ target: value }),
+      setTarget: (value) => set({ target: value, own: true }),
       setPrefill: (value) => set({ prefill: value }),
       addEarningEntry: (entry) =>
         set((state) => ({
+          own: true,
           ...(weekBounds(entry.date).start === state.settledWeek ? { settled: false, settledWeek: '', settledOn: '' } : {}),
           earningsEntries: [entry, ...state.earningsEntries.filter((item) => item.date !== entry.date)].sort(
             (a, b) => b.date.localeCompare(a.date),
@@ -333,7 +327,7 @@ export const useOjolStore = create<StoreState>()(
         })),
     }),
     {
-      name: 'ojol-tools-setoran-v3',
+      name: 'ojol-tools-setoran-v4',
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
       partialize: (state) => ({
@@ -344,6 +338,8 @@ export const useOjolStore = create<StoreState>()(
         settledWeek: state.settledWeek,
         agreedTips: state.agreedTips,
         target: state.target,
+        own: state.own,
+        seededFor: state.seededFor,
       }),
     },
   ),
