@@ -9,9 +9,9 @@ const S_PATH =
 export function Mark({ className, title, bare = false }: Props) {
   return (
     <svg viewBox="0 0 64 64" className={className} {...a11y(title)}>
-      {bare ? null : <rect width="64" height="64" fill="#f4cdd3" />}
-      <circle cx="32" cy="32" r="22" fill="none" stroke="#4f2279" strokeWidth="5" />
-      <path d={S_PATH} fill="#4f2279" stroke="#4f2279" strokeWidth="1.6" strokeLinejoin="round" />
+      {bare ? null : <rect width="64" height="64" fill="#efe7d6" />}
+      <circle cx="32" cy="32" r="22" fill="none" stroke="#1f3f8f" strokeWidth="5" />
+      <path d={S_PATH} fill="#1f3f8f" stroke="#1f3f8f" strokeWidth="1.6" strokeLinejoin="round" />
     </svg>
   );
 }

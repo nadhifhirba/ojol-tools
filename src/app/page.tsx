@@ -312,7 +312,7 @@ export default function SlipPage() {
   }
 
   const summary = (
-      <div className={viewingPast ? 'figure figure--wide' : blankWeek ? 'figure figure--blank' : 'figure'}>
+      <div className={viewingPast ? 'figure figure--wide' : 'figure'}>
         <div className="figure__head">
           <h1 id="sum-label" className="label label--hero">
             Sisa bawa pulang, pekan {weekNo}
@@ -328,7 +328,7 @@ export default function SlipPage() {
           ) : null}
         </div>
         {ready ? (
-          <p className={blankWeek ? 'figure__amount figure__amount--blank' : 'figure__amount'}>
+          <p className="figure__amount">
             <span className="figure__unit">Rp</span>
             <span className="figure__digits">{formatNumber(kept)}</span>
           </p>
@@ -404,91 +404,92 @@ export default function SlipPage() {
           )}
         </div>
 
-        {viewingPast || !ready ? null : (
-          <div className="goal" aria-labelledby="goal-title">
-            <h2 id="goal-title" className="label">
-              Target bawa pulang pekan {weekNo}
-            </h2>
-            {target > 0 && !goalOpen ? (
-              <>
-                <p className="goal__figure">
-                  Rp {formatNumber(kept)} <span className="goal__of">dari Rp {formatNumber(target)}</span>
-                </p>
-                <div
-                  className={short <= 0 ? 'goal__bar goal__bar--done' : 'goal__bar'}
-                  role="progressbar"
-                  aria-label="Kemajuan target pekan ini"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(goalShare * 100)}
-                >
-                  <span className="goal__fill" style={{ width: `${goalFill * 100}%` }} />
-                  {goalOver > 0 ? <span className="goal__over" style={{ left: `${goalTick * 100}%`, width: `${goalOver * 100}%` }} /> : null}
-                  <span className="goal__tick" style={{ left: `${goalTick * 100}%` }} />
-                </div>
-                <p className="goal__scale">
-                  <span className={short > 0 ? 'goal__left' : 'goal__left goal__left--done'}>
-                    {short > 0 ? `Sisa Rp ${formatNumber(short)}` : `Lewat Rp ${formatNumber(-short)}`}
-                  </span>
-                  <span className={goalTick < 0.75 ? `goal__mark goal__mark--mid${goalTick < 0.3 ? ' goal__mark--start' : ''}` : 'goal__mark'} style={goalTick < 0.75 ? { left: `${goalTick * 100}%` } : undefined}>
-                    {goalTick < 0.75 ? 'Target' : `Target Rp ${formatNumber(target)}`}
-                  </span>
-                </p>
-                <p className="goal__line">{tie(goalLine())}</p>
-                <button
-                  type="button"
-                  className="link goal__edit"
-                  onClick={() => {
-                    setGoalDraft(target);
-                    setGoalOpen(true);
-                  }}
-                >
-                  Ubah target
-                </button>
-              </>
-            ) : (
-              <form
-                className="goal__form"
-                noValidate
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (goalProblem) return;
-                  setTarget(goalDraft);
-                  setGoalOpen(false);
-                }}
-              >
-                <p className="goal__ask">{tie('Berapa yang mau dibawa pulang pekan ini? Slip menghitung sisa perjalanan dari rata-rata bersihmu sendiri.')}</p>
-                <div className="field">
-                  <label className="label" htmlFor="goal-amount">
-                    Target bersih
-                  </label>
-                  <MoneyInput
-                    id="goal-amount"
-                    value={goalDraft}
-                    max={LIMIT.target}
-                    maxMessage="Terlalu besar untuk satu pekan."
-                    min={GOAL_MIN}
-                    minMessage={`Terlalu kecil untuk target sepekan. Isi minimal Rp ${formatNumber(GOAL_MIN)}, misalnya Rp 1.500.000.`}
-                    required="Isi target bawa pulang pekan ini."
-                    onChange={setGoalDraft}
-                  />
-                </div>
-                <div className="goal__row">
-                  <button type="submit" className="press" disabled={Boolean(goalProblem)}>
-                    Pasang target
-                  </button>
-                  {target > 0 ? (
-                    <button type="button" className="press press--quiet" onClick={() => setGoalOpen(false)}>
-                      Batal
-                    </button>
-                  ) : null}
-                </div>
-              </form>
-            )}
-          </div>
-        )}
       </div>
 
+  );
+
+  const goalBlock = viewingPast || !ready ? null : (
+    <div className="goal" aria-labelledby="goal-title">
+      <h2 id="goal-title" className="label">
+        Target bawa pulang pekan {weekNo}
+      </h2>
+      {target > 0 && !goalOpen ? (
+        <>
+          <p className="goal__figure">
+            Rp {formatNumber(kept)} <span className="goal__of">dari Rp {formatNumber(target)}</span>
+          </p>
+          <div
+            className={short <= 0 ? 'goal__bar goal__bar--done' : 'goal__bar'}
+            role="progressbar"
+            aria-label="Kemajuan target pekan ini"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(goalShare * 100)}
+          >
+            <span className="goal__fill" style={{ width: `${goalFill * 100}%` }} />
+            {goalOver > 0 ? <span className="goal__over" style={{ left: `${goalTick * 100}%`, width: `${goalOver * 100}%` }} /> : null}
+            <span className="goal__tick" style={{ left: `${goalTick * 100}%` }} />
+          </div>
+          <p className="goal__scale">
+            <span className={short > 0 ? 'goal__left' : 'goal__left goal__left--done'}>
+              {short > 0 ? `Sisa Rp ${formatNumber(short)}` : `Lewat Rp ${formatNumber(-short)}`}
+            </span>
+            <span className={goalTick < 0.75 ? `goal__mark goal__mark--mid${goalTick < 0.3 ? ' goal__mark--start' : ''}` : 'goal__mark'} style={goalTick < 0.75 ? { left: `${goalTick * 100}%` } : undefined}>
+              {goalTick < 0.75 ? 'Target' : `Target Rp ${formatNumber(target)}`}
+            </span>
+          </p>
+          <p className="goal__line">{tie(goalLine())}</p>
+          <button
+            type="button"
+            className="link goal__edit"
+            onClick={() => {
+              setGoalDraft(target);
+              setGoalOpen(true);
+            }}
+          >
+            Ubah target
+          </button>
+        </>
+      ) : (
+        <form
+          className="goal__form"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (goalProblem) return;
+            setTarget(goalDraft);
+            setGoalOpen(false);
+          }}
+        >
+          <p className="goal__ask">{tie('Berapa yang mau dibawa pulang pekan ini? Slip menghitung sisa perjalanan dari rata-rata bersihmu sendiri.')}</p>
+          <div className="field">
+            <label className="label" htmlFor="goal-amount">
+              Target bersih
+            </label>
+            <MoneyInput
+              id="goal-amount"
+              value={goalDraft}
+              max={LIMIT.target}
+              maxMessage="Terlalu besar untuk satu pekan."
+              min={GOAL_MIN}
+              minMessage={`Terlalu kecil untuk target sepekan. Isi minimal Rp ${formatNumber(GOAL_MIN)}, misalnya Rp 1.500.000.`}
+              required="Isi target bawa pulang pekan ini."
+              onChange={setGoalDraft}
+            />
+          </div>
+          <div className="goal__row">
+            <button type="submit" className="press" disabled={Boolean(goalProblem)}>
+              Pasang target
+            </button>
+            {target > 0 ? (
+              <button type="button" className="press press--quiet" onClick={() => setGoalOpen(false)}>
+                Batal
+              </button>
+            ) : null}
+          </div>
+        </form>
+      )}
+    </div>
   );
 
   const tripsBlock = (
@@ -874,7 +875,12 @@ export default function SlipPage() {
 
       <section className="sheet sheet--top" aria-labelledby="sum-label">
         {summary}
-        {entryForm}
+        {viewingPast ? null : (
+          <div className="side">
+            {entryForm}
+            {goalBlock}
+          </div>
+        )}
       </section>
       {book}
     </>
