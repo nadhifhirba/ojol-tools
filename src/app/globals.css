@@ -2536,3 +2536,147 @@ body {
 .stub--wait::after {
   display: none;
 }
+
+/* slip meta folded under the headline on phones */
+
+.figure__meta {
+  display: none;
+}
+
+/* trips per day under the setor stub */
+
+.perday {
+  margin-top: var(--space-10);
+  max-width: 34rem;
+}
+
+.perday__row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+.perday__day {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) 0 var(--space-2);
+}
+
+.perday__day + .perday__day {
+  border-left: 1px solid var(--sheet-deep);
+}
+
+.perday__bar {
+  position: relative;
+  display: block;
+  width: 14px;
+  height: 64px;
+  background: var(--sheet-deep);
+}
+
+.perday__fill {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--pen);
+}
+
+.perday__n {
+  font-size: var(--t-mid);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.perday__name {
+  color: var(--label);
+  font-size: var(--t-label);
+}
+
+.perday__day--off .perday__n,
+.perday__day--off .perday__name {
+  color: var(--off-ink);
+}
+
+@media (max-width: 1080px) {
+  .perday {
+    display: none;
+  }
+}
+
+/* the disabled save button sits under the fields, as the last step */
+
+.entry .press[type='submit']:disabled {
+  position: static;
+  box-shadow: none;
+}
+
+/* phones: Catat narik comes first, the slip meta folds into one line */
+
+@media (max-width: 760px) {
+  .home {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .home > .head,
+  .home > .sheet--top,
+  .home > .sheet--top > .side {
+    display: contents;
+  }
+
+  .home .head__brand {
+    order: 0;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .home .head__fields {
+    display: none;
+  }
+
+  .home .side > .entry {
+    order: 1;
+    margin: var(--space-6) var(--space-3) var(--space-6);
+  }
+
+  .home .sheet--top > .figure {
+    order: 2;
+    border-top: 2px solid var(--ink);
+  }
+
+  .home .side > .goal {
+    order: 3;
+    margin: 0 var(--space-3) var(--space-8);
+  }
+
+  .home > .sheet:not(.sheet--top) {
+    order: 4;
+    border-top: 2px solid var(--ink);
+  }
+
+  .home .figure__meta {
+    display: block;
+    margin-top: var(--space-2);
+    color: var(--label);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+}
+
+@media (max-width: 1080px) {
+  .sheet > .entry:has(.press[type='submit']:disabled),
+  .side > .entry:has(.press[type='submit']:disabled) {
+    padding-bottom: var(--space-6);
+  }
+}
+
+@media (max-width: 760px) {
+  .home .figure__meta {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

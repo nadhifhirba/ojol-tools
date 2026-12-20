@@ -130,6 +130,7 @@ export default function SlipPage() {
     .filter((entry) => entry.date >= prevBounds.start && entry.date <= prevBounds.end)
     .reduce((sum, entry) => sum + entry.earnings + entry.tips - entry.expenses, 0);
   const blankWeek = ready && week.length === 0;
+  const dayPeak = week.reduce((peak, entry) => Math.max(peak, entry.trips), 0);
   const perTrip = tripCount > 0 ? Math.round(kept / tripCount) : 0;
   const stamped = settled && settledWeek === start && week.length > 0;
 
@@ -327,6 +328,9 @@ export default function SlipPage() {
             </button>
           ) : null}
         </div>
+        <p className="figure__meta">
+          {`${start.slice(5, 7) === end.slice(5, 7) ? Number(start.slice(8)) : shortDay(start)}\u2013${shortDay(end)} · ST-${thisWeekNo}-${today.slice(2, 4)} · Driver motor, Jaksel`}
+        </p>
         {ready ? (
           <p className="figure__amount">
             <span className="figure__unit">Rp</span>
@@ -404,6 +408,31 @@ export default function SlipPage() {
           )}
         </div>
 
+        {ready && week.length > 0 ? (
+          <div className="perday" aria-labelledby="perday-title">
+            <h2 id="perday-title" className="label">
+              Perjalanan per hari, pekan {weekNo}
+            </h2>
+            <ol className="perday__row">
+              {days.map((day) => {
+                const entry = week.find((item) => item.date === day);
+                const count = entry?.trips ?? 0;
+                return (
+                  <li key={day} className={entry ? 'perday__day' : 'perday__day perday__day--off'}>
+                    <span className="perday__bar" aria-hidden="true">
+                      <span className="perday__fill" style={{ height: `${dayPeak ? (count / dayPeak) * 100 : 0}%` }} />
+                    </span>
+                    <span className="perday__n">{entry ? count : <span aria-label="belum dicatat">&ndash;</span>}</span>
+                    <span className="perday__name">
+                      {DAY_SHORT[weekday(day)]}
+                      <span className="sr">, {formatDay(day)}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        ) : null}
       </div>
 
   );
@@ -865,7 +894,7 @@ export default function SlipPage() {
   );
 
   return (
-    <>
+    <div className="home">
       <SlipHead
         fields={[
           { label: 'Penyetor', value: 'Driver motor, Jaksel' },
@@ -883,6 +912,6 @@ export default function SlipPage() {
         )}
       </section>
       {book}
-    </>
+    </div>
   );
 }
