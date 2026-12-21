@@ -364,9 +364,9 @@ export default function SlipPage() {
             </p>
           ) : (
             <button type="button" className="stub" onClick={() => setAsking(true)}>
-              <span className="stub__text">Setor dan stempel lunas</span>
+              <span className="stub__text">{week.length < 7 ? `Setor ${week.length} hari dan stempel` : 'Setor dan stempel lunas'}</span>
               <span className="stub__end" aria-hidden="true">
-                {week.length}&nbsp;hari
+                {week.length < 7 ? <>{week.length}&nbsp;dari&nbsp;7</> : <>7&nbsp;hari</>}
               </span>
             </button>
           )}
@@ -459,14 +459,6 @@ export default function SlipPage() {
             {goalOver > 0 ? <span className="goal__over" style={{ left: `${goalTick * 100}%`, width: `${goalOver * 100}%` }} /> : null}
             <span className="goal__tick" style={{ left: `${goalTick * 100}%` }} />
           </div>
-          <p className="goal__scale">
-            <span className={short > 0 ? 'goal__left' : 'goal__left goal__left--done'}>
-              {short > 0 ? `Sisa Rp ${formatNumber(short)}` : `Lewat Rp ${formatNumber(-short)}`}
-            </span>
-            <span className={goalTick < 0.75 ? `goal__mark goal__mark--mid${goalTick < 0.3 ? ' goal__mark--start' : ''}` : 'goal__mark'} style={goalTick < 0.75 ? { left: `${goalTick * 100}%` } : undefined}>
-              {goalTick < 0.75 ? 'Target' : `Target Rp ${formatNumber(target)}`}
-            </span>
-          </p>
           <p className="goal__line">{tie(goalLine())}</p>
           <button
             type="button"
@@ -907,6 +899,11 @@ export default function SlipPage() {
         {viewingPast ? null : (
           <div className="side">
             {entryForm}
+            {ready && week.length > 0 ? (
+              <p className="side__kept">
+                Sisa bawa pulang <strong>Rp&nbsp;{formatNumber(kept)}</strong>
+              </p>
+            ) : null}
             {goalBlock}
           </div>
         )}
