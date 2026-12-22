@@ -1292,6 +1292,10 @@ h1.label--hero {
   background: var(--label);
 }
 
+.day__mark--none {
+  border-color: transparent;
+}
+
 .day:hover .day__face {
   background: var(--field-hover);
 }
@@ -1888,6 +1892,10 @@ h1.label--hero {
 .goal__line {
   font-size: var(--t-body);
   line-height: 1.45;
+}
+
+.goal__line--pace {
+  margin-top: var(--space-1);
 }
 
 .goal__ask {
@@ -2675,5 +2683,22 @@ body {
     color: var(--ink);
     font-size: var(--t-mid);
     font-variant-numeric: tabular-nums;
+  }
+
+  .home .side > .side__kept {
+    min-height: 44px;
+    text-decoration: none;
+  }
+
+  .side__kept-go {
+    flex-shrink: 0;
+    color: var(--pen);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .side__kept:focus-visible {
+    outline: 2px solid var(--pen);
+    outline-offset: 2px;
   }
 }

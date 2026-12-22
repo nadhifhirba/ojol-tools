@@ -301,6 +301,11 @@ export default function SlipPage() {
     if (short <= 0) return `Target tercapai, lebih Rp ${formatNumber(-short)}. Sisa hari boleh dipakai istirahat.`;
     if (openDays === 0) return `Pekan ${weekNo} sudah habis dan masih kurang Rp ${formatNumber(short)}. Target berikutnya bisa dimulai Senin.`;
     if (perTrip <= 0) return `Kurang Rp ${formatNumber(short)} sampai ${DAY_NAMES[weekday(end)]}, ${formatDay(end)}. Catat satu hari narik supaya hitungan perjalanan muncul.`;
+    return `Kurang Rp ${formatNumber(short)} sampai ${DAY_NAMES[weekday(end)]}, ${formatDay(end)}. Dengan bersih rata-rata Rp ${formatNumber(perTrip)} per perjalanan, itu kira-kira ${tripsNeeded} perjalanan lagi.`;
+  }
+
+  function goalPace() {
+    if (short <= 0 || openDays === 0 || perTrip <= 0) return '';
     const perDay = Math.ceil(tripsNeeded / openDays);
     const usual = tripsPerDay > 0 ? Math.round(tripsPerDay) : 0;
     const pace =
@@ -309,7 +314,7 @@ export default function SlipPage() {
         : usual > 0
           ? `lebih banyak dari kebiasaanmu ${usual} perjalanan sehari`
           : '';
-    return `Kurang Rp ${formatNumber(short)} sampai ${DAY_NAMES[weekday(end)]}, ${formatDay(end)}. Dengan bersih rata-rata Rp ${formatNumber(perTrip)} per perjalanan, itu kira-kira ${tripsNeeded} perjalanan lagi: ${perDay} per hari di ${openDays} hari tersisa${pace ? `, ${pace}` : ''}.`;
+    return `${perDay} per hari di ${openDays} hari tersisa${pace ? `, ${pace}` : ''}.`;
   }
 
   const summary = (
@@ -460,6 +465,7 @@ export default function SlipPage() {
             <span className="goal__tick" style={{ left: `${goalTick * 100}%` }} />
           </div>
           <p className="goal__line">{tie(goalLine())}</p>
+          {goalPace() ? <p className="goal__line goal__line--pace">{tie(goalPace())}</p> : null}
           <button
             type="button"
             className="link goal__edit"
@@ -642,7 +648,13 @@ export default function SlipPage() {
                   <span className="day__name">{DAY_SHORT[weekday(day)]}</span>
                   <span className="day__no">{Number(day.slice(8))}</span>
                   <span
-                    className={week.some((entry) => entry.date === day) ? 'day__mark day__mark--on' : 'day__mark'}
+                    className={
+                      week.some((entry) => entry.date === day)
+                        ? 'day__mark day__mark--on'
+                        : future
+                          ? 'day__mark day__mark--none'
+                          : 'day__mark'
+                    }
                     aria-hidden="true"
                   />
                 </span>
@@ -840,13 +852,13 @@ export default function SlipPage() {
         </button>
       )}
       <p className={saved ? 'status status--ok' : 'status'} id="shift-reason" role="status">
-        {saved || (canSave || !started ? '' : `Belum bisa disimpan. ${reason}`)}
+        {saved || (canSave || !started ? '' : blocker ? `Belum bisa disimpan. ${reason}` : 'Belum ada perubahan')}
       </p>
     </form>
   );
 
   const book = (
-    <section className="sheet" aria-labelledby="trips-title">
+    <section className="sheet" id="slip" aria-labelledby="trips-title">
       {tripsBlock}
       <div className="tally">
         <dl className="ledger">
@@ -900,9 +912,12 @@ export default function SlipPage() {
           <div className="side">
             {entryForm}
             {ready && week.length > 0 ? (
-              <p className="side__kept">
-                Sisa bawa pulang <strong>Rp&nbsp;{formatNumber(kept)}</strong>
-              </p>
+              <a className="side__kept" href="#slip">
+                <span>
+                  Sisa bawa pulang <strong>Rp&nbsp;{formatNumber(kept)}</strong>
+                </span>
+                <span className="side__kept-go">lihat slip</span>
+              </a>
             ) : null}
             {goalBlock}
           </div>
