@@ -11,6 +11,7 @@ type Props = {
   title?: string;
   fields?: Field[];
   note?: string;
+  week?: string;
 };
 
 function useSlipNumber() {
@@ -18,7 +19,7 @@ function useSlipNumber() {
   return `ST-${isoWeekNumber(today)}-${today.slice(2, 4)}`;
 }
 
-export function SlipHead({ title, fields = [], note }: Props) {
+export function SlipHead({ title, fields = [], note, week }: Props) {
   const serial = useSlipNumber();
   const all = [...fields, { label: 'No. slip', value: serial }, { label: 'Lembar', value: 'Tembusan penyetor' }];
 
@@ -30,6 +31,7 @@ export function SlipHead({ title, fields = [], note }: Props) {
           <Wordmark className="wordmark__word" />
         </Link>
         {title ? <h1 className="head__title">{title}</h1> : null}
+        {week ? <p className="head__week">{week}</p> : null}
       </div>
       <dl className="head__fields">
         {all.map((field) => (

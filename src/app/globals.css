@@ -221,6 +221,14 @@ a {
   transform: translateY(1px);
 }
 
+.head__week {
+  display: none;
+  margin: 0;
+  font-size: var(--t-label);
+  font-weight: 700;
+  color: var(--label);
+}
+
 .head__title {
   font-family: var(--font-typed);
   font-weight: 400;
@@ -1263,6 +1271,12 @@ h1.label--hero {
 
 .day--future {
   opacity: 0.7;
+}
+
+.day--future .day__no,
+.day--future .day__name {
+  color: var(--off-ink);
+  font-weight: 500;
 }
 
 .day--future .day__face {
@@ -2617,6 +2631,17 @@ body {
     display: none;
   }
 
+  .home .head__brand {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .home .head__week {
+    display: block;
+    padding: 0 var(--space-1) var(--space-1);
+  }
+
   .home .side > .entry {
     order: 1;
     margin: var(--space-6) var(--space-3) var(--space-6);
@@ -2700,5 +2725,12 @@ body {
   .side__kept:focus-visible {
     outline: 2px solid var(--pen);
     outline-offset: 2px;
+  }
+}
+
+@media (max-width: 420px) {
+  .home .side > .entry {
+    margin-left: var(--space-1);
+    margin-right: var(--space-1);
   }
 }

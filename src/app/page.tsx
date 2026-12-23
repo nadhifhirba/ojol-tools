@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { MoneyInput } from '@/components/money-input';
 import { SlipHead } from '@/components/slip-head';
-import { formatDay, formatKm, formatNumber, formatPeriod, isoWeekNumber, tie, weekBounds } from '@/lib/format';
+import { formatDay, formatKm, formatNumber, formatPeriod, formatPeriodShort, isoWeekNumber, tie, weekBounds } from '@/lib/format';
 import { useOjolStore, type EarningsEntry } from '@/lib/store';
 import { useToday } from '@/lib/today';
 
@@ -300,8 +300,8 @@ export default function SlipPage() {
   function goalLine() {
     if (short <= 0) return `Target tercapai, lebih Rp ${formatNumber(-short)}. Sisa hari boleh dipakai istirahat.`;
     if (openDays === 0) return `Pekan ${weekNo} sudah habis dan masih kurang Rp ${formatNumber(short)}. Target berikutnya bisa dimulai Senin.`;
-    if (perTrip <= 0) return `Kurang Rp ${formatNumber(short)} sampai ${DAY_NAMES[weekday(end)]}, ${formatDay(end)}. Catat satu hari narik supaya hitungan perjalanan muncul.`;
-    return `Kurang Rp ${formatNumber(short)} sampai ${DAY_NAMES[weekday(end)]}, ${formatDay(end)}. Dengan bersih rata-rata Rp ${formatNumber(perTrip)} per perjalanan, itu kira-kira ${tripsNeeded} perjalanan lagi.`;
+    if (perTrip <= 0) return `Sampai ${DAY_NAMES[weekday(end)]}, ${formatDay(end)}. Catat satu hari narik supaya hitungan perjalanan muncul.`;
+    return `Sampai ${DAY_NAMES[weekday(end)]}, ${formatDay(end)}. Dengan bersih rata-rata Rp ${formatNumber(perTrip)} per perjalanan, itu kira-kira ${tripsNeeded} perjalanan lagi.`;
   }
 
   function goalPace() {
@@ -450,7 +450,16 @@ export default function SlipPage() {
       {target > 0 && !goalOpen ? (
         <>
           <p className="goal__figure">
-            Rp {formatNumber(kept)} <span className="goal__of">dari Rp {formatNumber(target)}</span>
+            {short > 0 && openDays > 0 ? (
+              <>
+                Kurang Rp {formatNumber(short)}{' '}
+<span className="goal__of">dari Rp&nbsp;{formatNumber(target)}</span>
+              </>
+            ) : (
+              <>
+                Rp {formatNumber(kept)} <span className="goal__of">dari Rp&nbsp;{formatNumber(target)}</span>
+              </>
+            )}
           </p>
           <div
             className={short <= 0 ? 'goal__bar goal__bar--done' : 'goal__bar'}
@@ -536,7 +545,7 @@ export default function SlipPage() {
                 Perjalanan
               </th>
               <th scope="col" className="num">
-                Masuk
+                Pendapatan + tip
               </th>
               <th scope="col" className="num">
                 Biaya
@@ -559,7 +568,7 @@ export default function SlipPage() {
                   <td className="num" data-label="Perjalanan">
                     {entry.trips}
                   </td>
-                  <td className="num" data-label="Masuk">
+                  <td className="num" data-label="Pendapatan + tip">
                     {cell(entry.earnings + entry.tips)}
                   </td>
                   <td className="num" data-label="Biaya">
@@ -585,7 +594,7 @@ export default function SlipPage() {
               <td className="num" data-label="Perjalanan">
                 {tripCount}
               </td>
-              <td className="num" data-label="Masuk">
+              <td className="num" data-label="Pendapatan + tip">
                 {cell(gross + tips)}
               </td>
               <td className="num" data-label="Biaya">
@@ -904,6 +913,7 @@ export default function SlipPage() {
           { label: 'Penyetor', value: 'Driver motor, Jaksel' },
           { label: `Pekan ${weekNo}`, value: period },
         ]}
+        week={`Pekan ${weekNo}, ${formatPeriodShort(start, end)}`}
       />
 
       <section className="sheet sheet--top" aria-labelledby="sum-label">

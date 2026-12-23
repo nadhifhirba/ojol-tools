@@ -49,6 +49,17 @@ export function formatPeriod(startIso: string, endIso: string) {
   return `${start.day} sampai ${end.day} ${MONTHS[end.month - 1]} ${end.year}`;
 }
 
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+export function formatPeriodShort(startIso: string, endIso: string) {
+  const start = parseDay(startIso);
+  const end = parseDay(endIso);
+  if (start.month !== end.month) {
+    return `${start.day} ${MONTHS_SHORT[start.month - 1]} sampai ${end.day} ${MONTHS_SHORT[end.month - 1]}`;
+  }
+  return `${start.day} sampai ${end.day} ${MONTHS_SHORT[end.month - 1]}`;
+}
+
 export function isoWeekNumber(iso: string) {
   const date = new Date(`${iso}T00:00:00Z`);
   const weekday = date.getUTCDay() || 7;
